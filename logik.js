@@ -231,11 +231,14 @@
     return { status: 'ok', los, gewinn: gewinnVon(stand, los.nr) };
   }
 
-  // Preis oder Getränk wurde übergeben: einmal vermerken, mit Uhrzeit. So fällt auf, wenn dasselbe Los zweimal kommt.
-  function ausgeben(stand, nr, jetzt) {
+  // Etwas wurde übergeben: einmal vermerken, mit Uhrzeit. So fällt auf, wenn dasselbe Los zweimal kommt.
+  // Jedes Los hat zwei Vermerke: "aus" fürs Getränk (das gibt es zu jedem Los, auch zum Topflos)
+  // und "gew" für den Gewinn aus der Ziehung. was = 'gewinn' vermerkt den Gewinn, sonst das Getränk.
+  function ausgeben(stand, nr, jetzt, was) {
+    const feld = was === 'gewinn' ? 'gew' : 'aus';
     const los = stand.lose.find((l) => l.nr === Number(nr));
-    if (!los || los.storno || los.aus) return false;
-    los.aus = jetzt;
+    if (!los || los.storno || los[feld]) return false;
+    los[feld] = jetzt;
     return true;
   }
 
@@ -330,18 +333,21 @@
         lose: eigene.map((l) => l.nr),
         storno: eigene.filter((l) => l.storno).map((l) => l.nr),
         aus: eigene.filter((l) => l.aus).map((l) => l.nr),
+        gew: eigene.filter((l) => l.gew).map((l) => l.nr),
         ziehung: anleger && gezogen ? 1 : 0,
         config: anleger ? 1 : 0
       }
     };
   }
 
-  // Merkzettel aus einer älteren Fassung der App kennen "ausgegeben" noch nicht.
+  // Merkzettel aus einer älteren Fassung der App kennen "ausgegeben" und "Gewinn übergeben" noch nicht.
   const ausOffen = (sync) => (Array.isArray(sync.offen.aus) ? sync.offen.aus : (sync.offen.aus = []));
+  const gewOffen = (sync) => (Array.isArray(sync.offen.gew) ? sync.offen.gew : (sync.offen.gew = []));
 
   // Nach jeder Änderung am Gerät: vormerken, was die Ablage noch nicht hat.
   function abgleichVormerken(sync, was) {
     if (was.aus !== undefined && !ausOffen(sync).includes(was.aus)) ausOffen(sync).push(was.aus);
+    if (was.gew !== undefined && !gewOffen(sync).includes(was.gew)) gewOffen(sync).push(was.gew);
     if (was.los !== undefined && !sync.offen.lose.includes(was.los)) sync.offen.lose.push(was.los);
     if (was.storno !== undefined && !sync.offen.storno.includes(was.storno)) sync.offen.storno.push(was.storno);
     if (was.ziehung) sync.offen.ziehung += 1;
@@ -349,7 +355,8 @@
   }
 
   const abgleichOffen = (sync) =>
-    sync.offen.lose.length > 0 || sync.offen.storno.length > 0 || ausOffen(sync).length > 0 || sync.offen.ziehung > 0 || sync.offen.config > 0;
+    sync.offen.lose.length > 0 || sync.offen.storno.length > 0 || ausOffen(sync).length > 0 || gewOffen(sync).length > 0
+    || sync.offen.ziehung > 0 || sync.offen.config > 0;
 
   // Womit sich dieses Gerät bei der Ablage ausweist: Kennung der Liste, Gerätenummer und eigener Schlüssel.
   // Ein Merkzettel aus der Zeit davor hat nur den Team-Code – dann fordert das Gerät seinen Schlüssel an.
@@ -375,6 +382,7 @@
     // Ein Storno geht erst mit, wenn auch sein Los bei der Ablage ist.
     const storno = sync.offen.storno.filter((nr) => !spaeter.includes(nr)).slice(0, PAKET);
     const aus = ausOffen(sync).filter((nr) => !spaeter.includes(nr)).slice(0, PAKET);
+    const gew = gewOffen(sync).filter((nr) => !spaeter.includes(nr)).slice(0, PAKET);
     const a = {
       ...abgleichWer(sync), epoche: sync.epoche, seit: sync.cursor,
       lose: paket.filter((nr) => nachNr.has(nr)).map((nr) => {
@@ -385,10 +393,11 @@
     };
     // Die Liste gibt es nur, wenn etwas vermerkt ist – eine ältere Ablage kennt sie nicht.
     if (aus.length) a.aus = aus.filter((nr) => nachNr.has(nr) && nachNr.get(nr).aus).map((nr) => ({ nr, t: nachNr.get(nr).aus }));
+    if (gew.length) a.gew = gew.filter((nr) => nachNr.has(nr) && nachNr.get(nr).gew).map((nr) => ({ nr, t: nachNr.get(nr).gew }));
     if (sync.offen.ziehung) a.ziehung = { basis: sync.ziehungV, wert: { ziehung: stand.ziehung, verfallen: stand.verfallen } };
     if (sync.offen.config) a.config = gemeinsameConfig(config);
     // Merkt sich, was genau unterwegs ist – ohne dass es mitgeschickt wird.
-    Object.defineProperty(a, 'merk', { value: { lose: paket, storno, aus, ziehung: sync.offen.ziehung, config: sync.offen.config } });
+    Object.defineProperty(a, 'merk', { value: { lose: paket, storno, aus, gew, ziehung: sync.offen.ziehung, config: sync.offen.config } });
     return a;
   }
 
@@ -421,6 +430,7 @@
         lose: behalten.map((l) => l.nr),
         storno: behalten.filter((l) => l.storno).map((l) => l.nr),
         aus: behalten.filter((l) => l.aus).map((l) => l.nr),
+        gew: behalten.filter((l) => l.gew).map((l) => l.nr),
         ziehung: 0,
         config: sync.offen.config
       };
@@ -429,6 +439,7 @@
       sync.offen.lose = sync.offen.lose.filter((nr) => !merk.lose.includes(nr));
       sync.offen.storno = sync.offen.storno.filter((nr) => !merk.storno.includes(nr));
       sync.offen.aus = ausOffen(sync).filter((nr) => !merk.aus.includes(nr));
+      sync.offen.gew = gewOffen(sync).filter((nr) => !merk.gew.includes(nr));
       if (antwort.ziehungAbgelehnt) {
         // Ein anderes Gerät hat zuerst gezogen. Die eigene Ziehung wird verworfen.
         sync.offen.ziehung = 0;
@@ -448,6 +459,7 @@
         if (l.storno) da.storno = true;
         // Der bei der Ablage zuerst angekommene Vermerk gilt auf allen Geräten – auch vor einem eigenen, noch nicht abgegebenen.
         if (l.aus) da.aus = l.aus;
+        if (l.gew) da.gew = l.gew;
       }
     });
     stand.lose.sort((a, b) => a.t - b.t || a.nr - b.nr);
@@ -490,7 +502,7 @@
     standLeeren(stand);
     sync.epoche = epoche;
     sync.cursor = 0;
-    sync.offen = { lose: [], storno: [], aus: [], ziehung: 0, config: sync.offen.config };
+    sync.offen = { lose: [], storno: [], aus: [], gew: [], ziehung: 0, config: sync.offen.config };
   }
 
   const api = {

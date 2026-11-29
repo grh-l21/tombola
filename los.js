@@ -63,6 +63,7 @@
 
   // ---------- Inhalte je nach Ergebnis ----------
   // Es gibt zwei Arten von Losen: ein Getränk (Glühwein oder Schnaitl Bier) oder ein Los im Preistopf.
+  // Auch zum Los im Preistopf gibt es ein Getränk – das zeigt ein kleines Feld direkt unter dem Ergebnis ("dazu").
   // "stufe" legt fest, wie groß nach dem Rubbeln gefeiert wird:
   // still (nach der Ziehung nicht gezogen), klein (Getränk), gross (im Preistopf), haupt (bei der Ziehung gezogen).
   // "motiv" ist eine Zeichnung aus motive/*.svg; "doppel" zeigt Häferl und Flasche nebeneinander.
@@ -78,7 +79,7 @@
     if (status === 'gewonnen') {
       return {
         motiv: 'stern-gold', stufe: 'haupt', gewinn: true, dach: 'Dein Los wurde gezogen', gross: gewinnName(datei),
-        text: ['Herzlichen Glückwunsch! Hol deinen Gewinn am Stand ab.' + frist, beleg]
+        text: ['Herzlichen Glückwunsch! Hol deinen Gewinn am Stand ab.' + frist, beleg], dazu: true
       };
     }
     if (status === 'nichtGezogen') {
@@ -87,12 +88,14 @@
         motiv: 'tanne', stufe: 'still', dach: 'Im Preistopf', gross: 'Nicht gezogen',
         text: ['Die Ziehung ist vorbei, dein Los war leider nicht dabei.'
           + (gezogen.length ? ' Gezogen wurden: ' + gezogen.join(', ') + '.' : ''),
-          'Danke fürs Mitmachen!']
+          'Danke fürs Mitmachen!'], dazu: true
       };
     }
     return {
       motiv: 'stern-gold', stufe: 'gross', gewinn: true, dach: 'Dein Los liegt im', gross: 'Preistopf',
-      text: ['Dein Los ' + nr + ' nimmt an der Ziehung teil. ' + DATEN.ziehung],
+      text: ['Dein Los ' + nr + ' nimmt an der Ziehung teil. ' + DATEN.ziehung,
+        'Dazu bekommst du ein Getränk: einen Glühwein oder ein Schnaitl Bier. Hol es dir gleich am Stand und zeig dort dieses Los.'],
+      dazu: true,
       liste: { titel: 'Diese Preise werden gezogen:', punkte: T.preisListe(PREISE) }
     };
   }
@@ -126,7 +129,7 @@
 
   // Der QR-Code steht auch am offenen Los, nicht nur am gespeicherten Bild: So scannt der Stand immer gleich.
   function qrKasten(status) {
-    if (status !== 'getraenk' && status !== 'gewonnen') return null;
+    if (status !== 'getraenk' && status !== 'imTopf' && status !== 'gewonnen') return null;
     let svg;
     try { svg = window.QR.svg(location.href); } catch (e) { return null; }
     const kasten = el('div', 'kontakt vorzeigen');
@@ -135,7 +138,9 @@
     const worte = el('div');
     worte.append(
       el('h2', '', 'Am Stand vorzeigen'),
-      el('p', '', 'Wir scannen diesen QR-Code, bevor du ' + (status === 'getraenk' ? 'dein Getränk' : 'deinen Gewinn') + ' bekommst. Jedes Los gilt nur einmal.')
+      el('p', '', status === 'gewonnen'
+        ? 'Wir scannen diesen QR-Code, bevor du deinen Gewinn bekommst – und dein Getränk, falls du es noch nicht geholt hast.'
+        : 'Wir scannen diesen QR-Code, bevor du dein Getränk bekommst. Jedes Los gilt für ein Getränk.')
     );
     kasten.append(worte, qr);
     return kasten;
@@ -183,7 +188,7 @@
 
   async function losBild(status, datei) {
     const B = 1080;
-    const H = status === 'getraenk' ? 1640 : 1500;   // das Getränke-Los ist höher: oben haben beide Getränke Platz
+    const H = 1640;   // Platz für beide Getränke (Getränke-Los) oder für den Streifen "Dazu ein Getränk" (Los im Preistopf)
     const cv = document.createElement('canvas');
     cv.width = B;
     cv.height = H;
@@ -334,6 +339,19 @@
       c.fillStyle = '#3A456F';
       y += 34;
       umbrechen(c, info, kb - 140).slice(0, 3).forEach((z) => { y += 48; mitte(z, y); });
+      // Auch zum Los im Preistopf gibt es ein Getränk: roter Streifen direkt darunter.
+      const sb = kb - 120;
+      const sx = kx + 60;
+      const sy = y + 36;
+      c.fillStyle = '#B8191F';
+      rund(sx, sy, sb, 92, 22);
+      c.fill();
+      const dazuText = 'Dazu ein Getränk: ' + GETRAENK;
+      gr = 34;
+      c.font = block(gr, 700);
+      while (gr > 22 && c.measureText(dazuText).width > sb - 50) { gr -= 2; c.font = block(gr, 700); }
+      c.fillStyle = '#FBF3DC';
+      mitte(dazuText, sy + 46 + gr * 0.36);
     }
 
     // Unten: QR-Code, der das Los wieder öffnet, daneben Losnummer und Prüfcode
@@ -379,7 +397,7 @@
     const kasten = el('div', 'kontakt');
     kasten.append(
       el('h2', '', 'Heb dein Los gut auf'),
-      el('p', '', (status === 'getraenk' ? 'Für dein Getränk' : 'Für einen Gewinn') + ' brauchst du Losnummer und Prüfcode. Speichere dein Los als Bild am Handy.')
+      el('p', '', (status === 'getraenk' ? 'Für dein Getränk' : 'Für dein Getränk und für einen Gewinn') + ' brauchst du Losnummer und Prüfcode. Speichere dein Los als Bild am Handy.')
     );
     const knopf = el('button', 'knopf rot', 'Los speichern');
     knopf.type = 'button';
@@ -444,6 +462,14 @@
       kasten.append(el('p', '', i.liste.titel), ul);
       details.append(kasten);
     }
+    // Das Getränk zum Los im Preistopf: Das Feld schließt direkt unten ans Ergebnis an. Sichtbar wird es erst beim Aufdecken.
+    $('dazu').dataset.zeigen = i.dazu ? '1' : '';
+    if (i.dazu && !$('dazuTasse').firstChild) {
+      fetch('motive/tasse.svg')
+        .then((r) => (r.ok ? r.text() : ''))
+        .then((svg) => { $('dazuTasse').innerHTML = svg; })
+        .catch(() => {});
+    }
     if (ohneNetz && status === 'imTopf') {
       details.append(el('p', 'klein-text', 'Gerade keine Verbindung: Ob dein Los schon gezogen wurde, siehst du hier erst wieder mit Internet.'));
     }
@@ -485,7 +511,10 @@
     $('ergebnis').removeAttribute('aria-hidden');
     $('ergebnis').classList.add('offen');
     $('details').hidden = false;
-    $('ansage').textContent = i.dach + ': ' + i.gross;
+    const dazu = $('dazu').dataset.zeigen === '1';
+    $('dazu').hidden = !dazu;
+    $('karte').classList.toggle('mit-dazu', dazu);
+    $('ansage').textContent = i.dach + ': ' + i.gross + (dazu ? '. Dazu ein Getränk: ' + GETRAENK : '');
     merken(status);
     if (feiern && !ruhig) auftritt(i.stufe);
   }

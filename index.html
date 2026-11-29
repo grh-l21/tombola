@@ -62,7 +62,7 @@
       <div class="zahl"><b class="ziffern" id="zHeute">0</b><span>Lose heute</span></div>
       <div class="zahl"><b class="ziffern" id="zGesamt">0</b><span>Lose gesamt</span></div>
       <div class="zahl"><b class="ziffern" id="zEinnahmen">0</b><span>Einnahmen in €</span></div>
-      <div class="zahl"><b class="ziffern" id="zGetraenk">0</b><span>Getränke-Lose</span></div>
+      <div class="zahl"><b class="ziffern" id="zGetraenk">0</b><span>Lose nur mit Getränk</span></div>
       <div class="zahl"><b class="ziffern" id="zTopf">0</b><span>Lose im Preistopf</span></div>
     </div>
 
@@ -76,14 +76,17 @@
   <section id="pruefen" role="tabpanel" aria-labelledby="reiter-pruefen" hidden>
     <h2>Los prüfen und ausgeben</h2>
     <div class="ergebnis-zeile" id="pruefErgebnis" hidden role="status"></div>
-    <div class="zeile"><button class="knopf rot gross" id="pruefAus" hidden>Als ausgegeben vermerken</button></div>
+    <div class="zeile" id="pruefKnoepfe">
+      <button class="knopf rot gross" id="pruefAus" hidden>Getränk als ausgegeben vermerken</button>
+      <button class="knopf rot gross" id="pruefGew" hidden>Gewinn als übergeben vermerken</button>
+    </div>
     <p class="text"><b>Am schnellsten:</b> mit der Kamera dieses Handys den QR-Code am Los des Kunden scannen und oben auf „Los prüfen und ausgeben“ tippen. <b>Oder</b> Losnummer und Prüfcode hier eintippen:</p>
     <form class="zeile" id="pruefForm">
       <label class="feld">Losnummer <input class="kurz" id="pruefNr" inputmode="numeric" autocomplete="off"></label>
       <label class="feld">Prüfcode <input class="kurz" id="pruefCode" autocomplete="off" autocapitalize="characters" maxlength="4"></label>
       <button class="knopf" type="submit">Prüfen</button>
     </form>
-    <p class="text">Bevor ihr ein Getränk oder einen Preis hergebt: Los prüfen und als ausgegeben vermerken. Dann fällt auf, wenn dasselbe Los ein zweites Mal kommt – auch als weitergeschicktes Bild. Die Anzeige am Kundenhandy allein ist kein Beweis.</p>
+    <p class="text">Bevor ihr ein Getränk oder einen Preis hergebt: Los prüfen und vermerken. Ein Getränk gibt es zu jedem Los, auch zum Los im Preistopf – der Gewinn aus der Ziehung wird extra vermerkt. Dann fällt auf, wenn dasselbe Los ein zweites Mal kommt – auch als weitergeschicktes Bild. Die Anzeige am Kundenhandy allein ist kein Beweis.</p>
   </section>
 
   <!-- ======================================================= Ziehung -->
@@ -117,10 +120,10 @@
   <!-- ================================================= Einstellungen -->
   <section id="einstellungen" role="tabpanel" aria-labelledby="reiter-einstellungen" hidden>
     <h2>Lospreis und Quote</h2>
-    <p class="text">Es gibt zwei Arten von Losen: ein Getränk (Glühwein oder Schnaitl Bier) oder ein Los im Preistopf für die Ziehung.</p>
+    <p class="text">Zu jedem Los gibt es ein Getränk (Glühwein oder Schnaitl Bier). Ein Teil der Lose liegt zusätzlich im Preistopf für die Ziehung.</p>
     <div class="zeile">
       <label class="feld">Preis pro Los (€) <input class="kurz" id="fPreis" type="number" min="0" step="0.5" inputmode="decimal"></label>
-      <label class="feld">Getränke-Lose (%) <input class="kurz" id="fGetraenk" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
+      <label class="feld">Lose nur mit Getränk (%) <input class="kurz" id="fGetraenk" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
     </div>
     <p class="text" id="quoteText"></p>
 
@@ -181,7 +184,7 @@
       <button class="verdeckt" id="dErgebnis"></button>
       <div class="zeile">
         <button class="knopf leise" id="dStorno">Storno</button>
-        <button class="knopf" id="dAus" hidden>Ausgegeben</button>
+        <button class="knopf" id="dAus" hidden>Getränk ausgegeben</button>
         <button class="knopf rot" id="dFertig">Fertig</button>
       </div>
     </div>

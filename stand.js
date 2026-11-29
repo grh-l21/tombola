@@ -71,6 +71,7 @@
     const s = lesen(LS_SYNC);
     if (!s || typeof s !== 'object' || !s.code || !s.geraet || !s.offen) return null;
     if (!Array.isArray(s.offen.aus)) s.offen.aus = [];   // Merkzettel aus einer älteren Fassung der App
+    if (!Array.isArray(s.offen.gew)) s.offen.gew = [];
     return s;
   }
   let sync = syncLesen();
@@ -230,23 +231,28 @@
     feld.className = 'verdeckt offen' + (bekannt ? ' gewinn' : '');
     // Dieselben Farben wie am Handy: Getränk rot, Preistopf nachtblau.
     feld.dataset.art = los.erg === T.GETRAENK ? 'getraenk' : los.erg === T.TOPF ? 'topf' : 'alt';
+    // Ein Getränk gibt es zu jedem Los – auch zum Los im Preistopf.
+    const getraenk = los.aus ? 'Schon ausgegeben um ' + uhrzeit(los.aus) + '.' : GETRAENK_TEXT + ' – jetzt ausgeben.';
     if (los.erg === T.GETRAENK) {
-      feld.replaceChildren(el('span', 'block', 'Ein Getränk'),
-        el('small', '', los.aus ? 'Schon ausgegeben um ' + uhrzeit(los.aus) + '.' : GETRAENK_TEXT + ' – jetzt ausgeben.'));
+      feld.replaceChildren(el('span', 'block', 'Ein Getränk'), el('small', 'aus-text', getraenk));
     } else if (los.erg === T.TOPF) {
-      feld.replaceChildren(el('small', '', 'Dieses Los liegt im'), el('span', 'block', 'Preistopf'), el('small', '', 'Losnummer und Prüfcode mitgeben.'));
+      const dazu = el('span', 'dazu');
+      dazu.append(el('b', '', 'Dazu ein Getränk'), el('small', 'aus-text', getraenk));
+      feld.replaceChildren(el('small', '', 'Dieses Los liegt im'), el('span', 'block', 'Preistopf'),
+        el('small', '', 'Losnummer und Prüfcode mitgeben.'), dazu);
     } else {
       feld.replaceChildren(el('span', 'block', 'Altes Los'), el('small', '', 'Aus einem Testlauf vor der Umstellung – gilt nicht mehr.'));
     }
     $('dCode').textContent = 'Prüfcode ' + los.pruef;
     // Nach dem Ausschenken vermerken – dann fällt auf, wenn dasselbe Los später noch einmal gezeigt wird.
-    $('dAus').hidden = !(los.erg === T.GETRAENK && !los.aus && !los.storno);
+    $('dAus').hidden = !(bekannt && !los.aus && !los.storno);
   });
 
   // Vermerkt die Ausgabe auf diesem Gerät und schickt sie an die gemeinsame Liste. Gibt das Los zurück.
-  function ausgegeben(nr) {
+  // was = 'gewinn': der Gewinn aus der Ziehung wurde übergeben; sonst das Getränk zum Los.
+  function ausgegeben(nr, was) {
     nachladen();
-    if (T.ausgeben(stand, nr, Date.now()) && sync) T.abgleichVormerken(sync, { aus: nr });
+    if (T.ausgeben(stand, nr, Date.now(), was) && sync) T.abgleichVormerken(sync, was === 'gewinn' ? { gew: nr } : { aus: nr });
     standUndSyncSpeichern();
     abgleichen();
     return stand.lose.find((l) => l.nr === nr);
@@ -257,7 +263,7 @@
     if (!los) return;
     offenesLos = los;
     $('dAus').hidden = true;
-    const klein = $('dErgebnis').querySelector('small');
+    const klein = $('dErgebnis').querySelector('.aus-text');
     if (klein && los.aus) klein.textContent = 'Ausgegeben um ' + uhrzeit(los.aus) + '.';
     $('dFertig').focus();
   });
@@ -302,7 +308,7 @@
       const teile = [
         el('span', 'nr ziffern', 'Nr. ' + T.nrText(los.nr)),
         el('span', 'zeit ziffern', uhrzeit(los.t)),
-        el('span', 'erg' + (los.erg === T.GETRAENK && !los.storno ? ' marke-g' : ''), ergebnisText(los.erg) + (los.storno ? ' (storniert)' : los.aus ? ' · ausgegeben' : ''))
+        el('span', 'erg' + (los.erg === T.GETRAENK && !los.storno ? ' marke-g' : ''), ergebnisText(los.erg) + (los.storno ? ' (storniert)' : los.aus ? (los.erg === T.TOPF ? ' · Getränk ausgegeben' : ' · ausgegeben') : ''))
       ];
       if (los.storno) {
         li.append(...teile);
@@ -675,53 +681,70 @@
     $('pruefErgebnis').className = 'ergebnis-zeile';
     $('pruefErgebnis').hidden = false;
     $('pruefAus').hidden = true;
+    $('pruefGew').hidden = true;
     $('pruefen').scrollIntoView({ block: 'start' });
     pruefeLos();
   }
 
   const wann = (t) => new Date(t).toLocaleString('de-AT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-  let geprueft = null;   // Nummer des Loses, für das gerade "Als ausgegeben vermerken" angeboten wird
+  let geprueft = null;   // das Los, für das gerade ein Vermerk angeboten wird: { nr, pruef }
 
-  function zeigePruefung(r, ohneListe) {
-    const aus = $('pruefErgebnis');
-    let text;
+  // Zu jedem Los gibt es ein Getränk; ein Los aus dem Preistopf kann zusätzlich einen Gewinn haben.
+  // Beides wird getrennt vermerkt. eben = 'getraenk' oder 'gewinn': Das wurde gerade auf diesem Gerät vermerkt.
+  function zeigePruefung(r, ohneListe, eben) {
+    const feld = $('pruefErgebnis');
+    const zeilen = [];
     let gut = false;
+    let getraenkOffen = false;
+    let gewinnOffen = false;
     geprueft = null;
-    if (r.status === 'unbekannt') text = 'Diese Losnummer wurde hier nicht verkauft.';
-    else if (r.status === 'falscherCode') text = 'Der Prüfcode passt nicht zu dieser Losnummer.';
-    else if (r.status === 'storno') text = 'Dieses Los wurde storniert.';
-    else if (r.gewinn || r.los.erg === T.GETRAENK) {
-      const p = preisVon(r.gewinn);
-      const was = r.gewinn ? 'Gewinn: ' + (p ? p.name : r.gewinn) : 'ein Getränk – ' + GETRAENK_TEXT;
-      if (r.los.aus) text = 'Achtung: Für dieses Los wurde schon ausgegeben (' + was + '), am ' + wann(r.los.aus) + ' Uhr.';
-      else { text = 'Gültig – ' + was + '. Noch nicht ausgegeben.'; gut = true; geprueft = r.los.nr; }
-    } else if (r.los.erg === T.TOPF) text = 'Gültiges Los im Preistopf. Es wurde nicht gezogen.';
-    else text = 'Los aus einem Testlauf vor der Umstellung – gilt nicht mehr.';
-    // Ohne Verbindung kennt dieses Gerät nur den Stand vom letzten Abgleich.
-    if (ohneListe && r.status !== 'falscherCode' && r.status !== 'storno') {
-      text += r.status === 'unbekannt'
-        ? ' Gerade keine Verbindung zur gemeinsamen Liste – vielleicht hat es ein anderes Gerät verkauft. Mit Empfang noch einmal prüfen.'
-        : gut ? ' Achtung: gerade keine Verbindung zur gemeinsamen Liste – ein anderes Gerät könnte dafür schon ausgegeben haben.' : '';
+    if (r.status === 'unbekannt') zeilen.push('Diese Losnummer wurde hier nicht verkauft.');
+    else if (r.status === 'falscherCode') zeilen.push('Der Prüfcode passt nicht zu dieser Losnummer.');
+    else if (r.status === 'storno') zeilen.push('Dieses Los wurde storniert.');
+    else if (r.los.erg !== T.GETRAENK && r.los.erg !== T.TOPF) zeilen.push('Los aus einem Testlauf vor der Umstellung – gilt nicht mehr.');
+    else {
+      getraenkOffen = !r.los.aus;
+      gewinnOffen = !!r.gewinn && !r.los.gew;
+      // Der Gewinn steht oben: Wer nach der Ziehung kommt, hat sein Getränk meist längst geholt.
+      if (r.gewinn) {
+        const p = preisVon(r.gewinn);
+        const name = p ? p.name : r.gewinn;
+        if (gewinnOffen) zeilen.push('Gültig – Gewinn aus der Ziehung: ' + name + '. Noch nicht übergeben.');
+        else if (eben === 'gewinn') zeilen.push('Vermerkt: Gewinn übergeben um ' + uhrzeit(r.los.gew) + ' Uhr (' + name + ').');
+        else zeilen.push('Achtung: Der Gewinn (' + name + ') wurde schon übergeben, am ' + wann(r.los.gew) + ' Uhr.');
+      }
+      if (getraenkOffen) zeilen.push((r.gewinn ? 'Dazu' : 'Gültig –') + ' ein Getränk (' + GETRAENK_TEXT + '). Noch nicht ausgegeben.');
+      else if (eben === 'getraenk') zeilen.push('Vermerkt: Getränk ausgegeben um ' + uhrzeit(r.los.aus) + ' Uhr (Los Nr. ' + T.nrText(r.los.nr) + ').');
+      else zeilen.push((gewinnOffen || eben ? 'Das' : 'Achtung: Das') + ' Getränk zu diesem Los wurde schon ausgegeben, am ' + wann(r.los.aus) + ' Uhr.');
+      if (!r.gewinn && r.los.erg === T.TOPF) zeilen.push('Das Los liegt auch im Preistopf. Es wurde nicht gezogen.');
+      gut = getraenkOffen || gewinnOffen || !!eben;
+      if (getraenkOffen || gewinnOffen) geprueft = { nr: r.los.nr, pruef: r.los.pruef };
     }
-    aus.textContent = text;
-    aus.className = 'ergebnis-zeile ' + (gut ? 'gut' : 'schlecht');
-    aus.hidden = false;
-    $('pruefAus').hidden = geprueft === null;
+    // Ohne Verbindung kennt dieses Gerät nur den Stand vom letzten Abgleich.
+    if (ohneListe && r.status === 'unbekannt') {
+      zeilen.push('Gerade keine Verbindung zur gemeinsamen Liste – vielleicht hat es ein anderes Gerät verkauft. Mit Empfang noch einmal prüfen.');
+    } else if (ohneListe && geprueft) {
+      zeilen.push('Achtung: gerade keine Verbindung zur gemeinsamen Liste – ein anderes Gerät könnte dafür schon ausgegeben haben.');
+    }
+    feld.replaceChildren(...zeilen.map((z) => el('p', '', z)));
+    feld.className = 'ergebnis-zeile ' + (gut ? 'gut' : 'schlecht');
+    feld.hidden = false;
+    $('pruefAus').hidden = !getraenkOffen;
+    $('pruefGew').hidden = !gewinnOffen;
   }
-  $('pruefAus').addEventListener('click', () => {
-    if (geprueft === null) return;
-    const los = ausgegeben(geprueft);
-    geprueft = null;
-    $('pruefAus').hidden = true;
-    if (!los || !los.aus) return;
-    const aus = $('pruefErgebnis');
-    aus.textContent = 'Vermerkt: ausgegeben um ' + uhrzeit(los.aus) + ' Uhr (Los Nr. ' + T.nrText(los.nr) + ').';
-    aus.className = 'ergebnis-zeile gut';
-  });
+  const vermerken = (was) => {
+    if (!geprueft) return;
+    const { nr, pruef } = geprueft;
+    ausgegeben(nr, was === 'gewinn' ? 'gewinn' : undefined);
+    zeigePruefung(T.losPruefen(stand, nr, pruef), false, was);
+  };
+  $('pruefAus').addEventListener('click', () => vermerken('getraenk'));
+  $('pruefGew').addEventListener('click', () => vermerken('gewinn'));
   ['pruefNr', 'pruefCode'].forEach((id) => $(id).addEventListener('input', () => {
     pruefLauf++;
     geprueft = null;
     $('pruefAus').hidden = true;
+    $('pruefGew').hidden = true;
     $('pruefErgebnis').hidden = true;
   }));
 
@@ -751,8 +774,8 @@
     setze('fPreis', config.preis);
     setze('fGetraenk', config.quoteGetraenk);
     setze('fLosSeite', config.losSeite);
-    $('quoteText').textContent = 'Von 100 Losen sind ' + zahl(config.quoteGetraenk) + ' ein Getränk (' + GETRAENK_TEXT + ') und '
-      + zahl(100 - config.quoteGetraenk) + ' gehen in den Preistopf. Die neue Quote gilt ab dem nächsten Los.';
+    $('quoteText').textContent = 'Ein Getränk (' + GETRAENK_TEXT + ') gibt es zu jedem Los. Von 100 Losen sind ' + zahl(config.quoteGetraenk)
+      + ' nur ein Getränk, ' + zahl(100 - config.quoteGetraenk) + ' liegen zusätzlich im Preistopf. Die neue Quote gilt ab dem nächsten Los.';
     $('preisListe').replaceChildren(...T.preisListe(PREISE).map((name) => el('li', '', name)));
 
     $('losSeiteText').textContent = nurDiesesGeraet()

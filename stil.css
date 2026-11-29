@@ -193,7 +193,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 .ergebnis-zeile.gut { border-left-color: var(--f-tanne); }
 .ergebnis-zeile.schlecht { border-left-color: var(--f-rot); }
 #pruefen .ergebnis-zeile { font-size: 1.12em; margin-bottom: 12px; }
-#pruefen #pruefAus { flex: 1; margin-bottom: 14px; }
+#pruefen #pruefKnoepfe { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 14px; }
+#pruefen #pruefKnoepfe:not(:has(button:not([hidden]))) { display: none; }
+#pruefen .ergebnis-zeile p + p { margin-top: 8px; padding-top: 8px; border-top: 1.5px dashed var(--f-linie); }
 #pruefen .ergebnis-zeile.schlecht { background: #FBE9E7; }
 #pruefen .ergebnis-zeile.gut { background: #E8F3EA; }
 
@@ -239,6 +241,14 @@ dialog::backdrop { background: rgba(16, 24, 74, 0.93); }
 .verdeckt.offen .block { color: var(--f-rot); }
 .verdeckt.offen.gewinn { box-shadow: none; color: var(--f-creme-hell); background: linear-gradient(180deg, #131B50, #2B3076); }
 .verdeckt.offen.gewinn .block { color: var(--f-gold-hell); }
+/* Los im Preistopf am Stand: Das Getränk dazu hängt als roter Streifen unten am Feld. */
+.verdeckt.offen[data-art="topf"] { padding-bottom: 0; }
+.verdeckt .dazu {
+  align-self: stretch; display: flex; flex-direction: column; gap: 2px; margin: 8px -16px 0; padding: 10px 14px 12px;
+  border-top: 3px dashed rgba(251, 243, 220, 0.7); border-radius: 0 0 16px 16px;
+  background: linear-gradient(180deg, #C4222A, var(--f-rot-tief)); color: var(--f-creme-hell);
+}
+.verdeckt .dazu b { color: var(--f-gold-hell); font-size: 1.05em; }
 .verdeckt.offen[data-art="getraenk"] { background: linear-gradient(100deg, #C4222A, var(--f-rot-tief) 48%, var(--f-tanne-tief) 52%, #22843F); }
 .seller-seite .zeile { margin: 0; }
 .seller-seite .zeile .knopf.rot { flex: 1; }
@@ -344,6 +354,24 @@ body.los::after {
 .ergebnis[data-stufe="still"] { background: #E6E0D1; color: var(--f-nacht); box-shadow: inset 0 0 0 3px rgba(29, 42, 92, 0.14); border-radius: 16px; }
 .ergebnis[data-stufe="still"] .motiv { width: 62%; height: 36%; }
 .ergebnis[data-stufe="still"] .gross { color: var(--f-rot); }
+
+/* Los im Preistopf: Das Getränk dazu hängt als kleines Feld direkt unten am Ergebnis – wie ein zweiter Abschnitt am selben Los. */
+.dazu {
+  position: relative; display: flex; align-items: center; gap: 12px; margin: 0 18px 18px; padding: 11px 14px 12px;
+  border-radius: 0 0 16px 16px; background: linear-gradient(180deg, #C4222A, var(--f-rot-tief)); color: var(--f-creme-hell);
+}
+.dazu[hidden] { display: none; }
+.dazu::before { content: ""; position: absolute; left: 12px; right: 12px; top: 0; border-top: 3px dashed rgba(251, 243, 220, 0.7); }
+.dazu .bilder { flex: none; display: flex; align-items: flex-end; gap: 6px; height: 46px; }
+.dazu .tasse { display: block; width: 42px; height: 44px; }
+.dazu .tasse svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dazu .pille { display: block; height: 46px; aspect-ratio: 1 / 2.6; padding: 4px 3px 3px; border-radius: 999px 999px 6px 6px; background: #F8F3E7; }
+.dazu .pille img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.dazu .worte { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.25; }
+.dazu .worte b { font-weight: 800; font-size: 1.12em; color: var(--f-gold-hell); }
+.dazu .worte span { font-weight: 600; font-size: 0.88em; }
+.karte.mit-dazu .rubbelfeld { margin-bottom: 0; border-radius: 16px 16px 0 0; }
+.karte.mit-dazu .ergebnis[data-stufe="still"] { border-radius: 16px 16px 0 0; }
 
 .antippen { display: block; margin: -4px auto 12px; min-height: 44px; padding: 0 14px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; color: rgba(29, 42, 92, 0.75); cursor: pointer; }
 .details { padding: 0 22px 20px; display: flex; flex-direction: column; gap: 10px; }
@@ -457,6 +485,7 @@ body.los::after {
 
 /* Der Text unter dem Los rückt nach */
 .details.auftritt > * { animation: nachruecken 0.5s ease-out both; }
+.karte:has(.ergebnis.auftritt) .dazu { animation: nachruecken 0.5s ease-out 0.2s both; }
 .details.auftritt > :nth-child(1) { animation-delay: 0.35s; }
 .details.auftritt > :nth-child(2) { animation-delay: 0.5s; }
 .details.auftritt > :nth-child(3) { animation-delay: 0.65s; }
