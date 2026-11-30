@@ -1059,7 +1059,7 @@
       return;
     }
     const n = stand.lose.length;
-    if (neu && stand.lose.some((l) => l.nr > T.bereich(1)[1])) {
+    if (neu && stand.lose.some((l) => T.besitzer(l.nr) !== 1)) {
       await frage('Auf diesem Gerät liegen noch Lose aus einer früheren gemeinsamen Liste. Bitte zuerst eine Sicherung exportieren und dann „Alle Lose löschen“.', 'OK');
       return;
     }
@@ -1072,7 +1072,7 @@
     let anlegen;   // das Anlege-Passwort; gefragt wird erst, wenn die gemeinsame Liste eines verlangt
     for (;;) {
       try {
-        beitritt = await ruf('/v1/beitreten', { code, neu, name, will: 'schluessel', ...(anlegen === undefined ? {} : { anlegen }) });
+        beitritt = await ruf('/v1/beitreten', { code, neu, name, nummern: T.NUMMERN, will: 'schluessel', ...(anlegen === undefined ? {} : { anlegen }) });
         break;
       } catch (e) {
         if (neu && e.kurz === 'anlegen') {
@@ -1084,11 +1084,13 @@
         }
         await frage(e.kurz === 'unbekannt'
           ? 'Diesen Team-Code kennt die gemeinsame Liste nicht. Bitte den QR-Code am anderen Gerät noch einmal scannen.'
-          : e.kurz === 'voll' && e.status === 409
-            ? 'An dieser gemeinsamen Liste hängen schon 99 Geräte. Mehr gehen nicht.'
-            : e.kurz === 'voll'
-              ? 'Es lässt sich gerade keine neue gemeinsame Liste anlegen, weil schon zu viele Listen bestehen. Das liegt nicht an der Verbindung – bitte bei der Person melden, die die Tombola eingerichtet hat.'
-              : 'Das hat nicht geklappt. Bitte die Internet-Verbindung prüfen und noch einmal versuchen.', 'OK');
+          : e.kurz === 'veraltet'
+            ? 'Diese App ist nicht auf dem neuesten Stand. Bitte die Seite neu laden und es dann noch einmal versuchen.'
+            : e.kurz === 'voll' && e.status === 409
+              ? 'An dieser gemeinsamen Liste hängen schon 99 Geräte. Mehr gehen nicht.'
+              : e.kurz === 'voll'
+                ? 'Es lässt sich gerade keine neue gemeinsame Liste anlegen, weil schon zu viele Listen bestehen. Das liegt nicht an der Verbindung – bitte bei der Person melden, die die Tombola eingerichtet hat.'
+                : 'Das hat nicht geklappt. Bitte die Internet-Verbindung prüfen und noch einmal versuchen.', 'OK');
         return;
       }
     }
@@ -1249,7 +1251,7 @@
       ? 'Die gemeinsame Liste für mehrere Verkaufsgeräte ist noch nicht eingerichtet. Bis dahin bitte nur an einem Gerät verkaufen.'
       : sync
         ? 'Dieses Gerät ist Gerät ' + sync.geraet + (sync.name ? ' („' + sync.name + '“)' : '') + ' der gemeinsamen Liste. Seine Losnummern beginnen bei '
-          + T.nrText(T.bereich(sync.geraet)[0]) + '. Preis, Quote und Abholfrist gelten für alle Geräte gemeinsam.'
+          + T.nrText(T.ersteNr(sync.geraet)) + '. Preis, Quote und Abholfrist gelten für alle Geräte gemeinsam.'
         : 'Sollen mehrere Geräte verkaufen, tippt das erste auf „Mit mehreren Geräten verkaufen“. Es legt damit eine gemeinsame Liste an und zeigt einen QR-Code. Jedes weitere Gerät scannt ihn oder tippt hier den Team-Code ein.';
     $('loeschenText').textContent = sync
       ? 'Löscht alle verkauften Lose und die Ziehung auf allen Geräten der gemeinsamen Liste. Die Einstellungen bleiben.'

@@ -60,17 +60,47 @@
     return s;
   }
 
-  // Verkaufen mehrere Geräte in eine gemeinsame Liste, bekommt jedes einen eigenen Nummernbereich –
+  // Verkaufen mehrere Geräte in eine gemeinsame Liste, hat jedes eigene Losnummern –
   // so vergeben zwei Geräte nie dieselbe Nummer, auch nicht ohne Empfang.
-  // Gerät 1 zählt 1 bis 9999, Gerät 2 zählt 20001 bis 29999 und so weiter.
-  function bereich(geraet) {
-    return geraet > 1 ? [geraet * 10000 + 1, geraet * 10000 + 9999] : [1, 9999];
+  // Der Nummernplan hält die Nummern kurz: Gerät 1 hat 1 bis 2000, jedes weitere Gerät die nächsten 500
+  // (Gerät 2: 2001–2500, Gerät 3: 2501–3000 … Gerät 17: 9501–10000).
+  // Ist der erste Block eines Geräts voll, bekommt es weitere 500er-Blöcke: reihum hinter den ersten Blöcken
+  // aller 99 Geräte, also ab 51001. Derselbe Plan steht in ablage/worker.js – beide müssen gleich bleiben.
+  const NUMMERN = 2;            // Fassung des Nummernplans; die Ablage lässt nur Geräte mit derselben Fassung herein
+  const ERSTER_BLOCK = 2000;
+  const BLOCK = 500;
+  const MAX_GERAETE = 99;
+  const WEITERE = 18;           // so viele weitere Blöcke je Gerät
+  const NACH_ERSTEN = ERSTER_BLOCK + (MAX_GERAETE - 1) * BLOCK;       // 51000
+  const HOECHSTE_NR = NACH_ERSTEN + WEITERE * MAX_GERAETE * BLOCK;    // 942000
+
+  // Welchem Gerät gehört eine Losnummer? 0 = keinem.
+  function besitzer(nr) {
+    if (!Number.isInteger(nr) || nr < 1 || nr > HOECHSTE_NR) return 0;
+    if (nr <= ERSTER_BLOCK) return 1;
+    if (nr <= NACH_ERSTEN) return 2 + Math.floor((nr - ERSTER_BLOCK - 1) / BLOCK);
+    return Math.floor((nr - NACH_ERSTEN - 1) / BLOCK) % MAX_GERAETE + 1;
+  }
+
+  // Der Anfang des k-ten Blocks eines Geräts (0 = der erste).
+  function blockAnfang(geraet, k) {
+    if (k === 0) return geraet === 1 ? 1 : ERSTER_BLOCK + (geraet - 2) * BLOCK + 1;
+    return NACH_ERSTEN + ((k - 1) * MAX_GERAETE + geraet - 1) * BLOCK + 1;
+  }
+  const ersteNr = (geraet) => blockAnfang(geraet, 0);
+
+  // Die nächste freie Nummer eines Geräts: eins weiter – oder der Anfang seines nächsten Blocks.
+  function naechsteNr(geraet, lose) {
+    const hoechste = lose.reduce((m, l) => (l.nr > m && besitzer(l.nr) === geraet ? l.nr : m), 0);
+    if (!hoechste) return ersteNr(geraet);
+    if (besitzer(hoechste + 1) === geraet) return hoechste + 1;
+    const k = hoechste <= NACH_ERSTEN ? 1 : Math.floor((hoechste - NACH_ERSTEN - 1) / (MAX_GERAETE * BLOCK)) + 2;
+    if (k > WEITERE) throw new Error('Der Nummernbereich dieses Geräts ist voll.');
+    return blockAnfang(geraet, k);
   }
 
   function verkaufen(stand, config, rand01, jetzt, geraet) {
-    const [von, bis] = bereich(geraet || 1);
-    const nr = stand.lose.reduce((m, l) => (l.nr >= von && l.nr <= bis ? Math.max(m, l.nr) : m), von - 1) + 1;
-    if (nr > bis) throw new Error('Der Nummernbereich dieses Geräts ist voll.');
+    const nr = naechsteNr(geraet || 1, stand.lose);
     const los = { nr, t: jetzt, preis: config.preis, erg: auslosen(config, rand01), pruef: pruefcode(rand01) };
     stand.lose.push(los);
     return los;
@@ -320,8 +350,7 @@
   // Neuer Merkzettel nach dem Anlegen der Liste oder dem Beitreten.
   // Wer die Liste anlegt, liefert seine vorhandenen Lose, die Ziehung und die Einstellungen nach.
   function abgleichNeu(code, beitritt, stand, anleger) {
-    const [von, bis] = bereich(beitritt.geraet);
-    const eigene = anleger ? stand.lose.filter((l) => l.nr >= von && l.nr <= bis) : [];
+    const eigene = anleger ? stand.lose.filter((l) => besitzer(l.nr) === beitritt.geraet) : [];
     const gezogen = Object.keys(stand.ziehung).length + Object.keys(stand.verfallen).length > 0;
     return {
       code, geraet: beitritt.geraet, name: beitritt.name || '', epoche: beitritt.epoche,
@@ -419,9 +448,8 @@
       // Ein anderes Gerät hat die Liste für alle geleert: Auch hier beginnt eine neue Runde.
       // Erhalten bleibt nur, was dieses Gerät erst nach dem Leeren verkauft und noch nicht abgegeben hat –
       // es wusste noch nichts vom Leeren, und diese Lose sind echte Verkäufe der neuen Runde.
-      const [von, bis] = bereich(sync.geraet);
       const behalten = typeof antwort.geleert === 'number'
-        ? stand.lose.filter((l) => l.nr >= von && l.nr <= bis && sync.offen.lose.includes(l.nr) && l.t > antwort.geleert)
+        ? stand.lose.filter((l) => besitzer(l.nr) === sync.geraet && sync.offen.lose.includes(l.nr) && l.t > antwort.geleert)
         : [];
       standLeeren(stand);
       stand.lose = behalten;
@@ -513,7 +541,7 @@
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
     gewinnerDatei, losGewinn, losStatus, preisListe, kontaktLinks, losPruefen, ausgeben, statistik,
     sicherung, sicherungLesen,
-    bereich, teamCode, codeText, codeLesen, teamLink, nurAmGeraet,
+    NUMMERN, besitzer, ersteNr, teamCode, codeText, codeLesen, teamLink, nurAmGeraet,
     abgleichNeu, abgleichVormerken, abgleichOffen, abgleichWer, abgleichCodeNeu, abgleichAnfrage, abgleichAntwort, abgleichGeleert
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
