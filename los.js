@@ -383,7 +383,8 @@
       mitte(dazuText, sy + 46 + gr * 0.36);
     }
 
-    // Unten: QR-Code, der das Los wieder öffnet, daneben Losnummer und Prüfcode
+    // Unten: der QR-Code zum Scannen am Stand (das Stand-Handy prüft damit das Los), daneben Losnummer und Prüfcode.
+    // Am eigenen Handy kann den Code niemand scannen – der Text sagt deshalb, wofür er da ist.
     const qg = 320;
     const qx = kx + 60;
     const qy = ky + kh - 60 - qg;
@@ -415,7 +416,7 @@
     c.fillStyle = '#3A456F';
     c.font = block(28, 500);
     let ty = qy + 200;
-    umbrechen(c, 'Für die Abholung brauchst du Losnummer und Prüfcode.' + (qrDa ? ' Der QR-Code öffnet dein Los wieder.' : ''), kx + kb - 50 - tx)
+    umbrechen(c, qrDa ? 'Zeig dieses Bild am Stand. Wir scannen den QR-Code und prüfen dein Los.' : 'Für die Abholung brauchst du Losnummer und Prüfcode.', kx + kb - 50 - tx)
       .forEach((z) => { c.fillText(z, tx, ty); ty += 38; });
 
     return new Promise((fertig) => cv.toBlob(fertig, 'image/png'));
