@@ -16,10 +16,13 @@
   --f-gold-hell: #F6DC8C;
   --f-tanne: #1F7A3D;
   --f-tanne-tief: #14592C;
-  --f-matt: #59628A;
+  --f-matt: #4A537C;
   --f-linie: rgba(29, 42, 92, 0.16);
-  --f-fokus: #00A2E8;
+  --f-fokus: #1D2A5C;   /* auf hellen Flächen dunkel, auf dunklen Flächen gold (siehe unten) */
+  color-scheme: only light;   /* das Aussehen ist fest: kein Browser soll die Farben von sich aus umdrehen */
 }
+.stand .kopf, #ziehDialog, dialog::backdrop, body.los { --f-fokus: #F6DC8C; }
+.los .karte { --f-fokus: #1D2A5C; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
@@ -48,14 +51,17 @@ button, input { font: inherit; color: inherit; }
   border: 2px solid var(--f-nacht); border-radius: 12px;
   background: var(--f-papier); color: var(--f-nacht);
   font-weight: 700; font-size: 1em;
-  cursor: pointer; touch-action: manipulation; transition: transform 0.12s, filter 0.12s;
-  transition: transform 0.06s, filter 0.06s;
+  cursor: pointer; touch-action: manipulation; transition: transform 0.06s, filter 0.06s;
 }
 .knopf:active:not(:disabled) { transform: translateY(2px); filter: brightness(0.92); }
-.knopf:disabled { opacity: 0.45; cursor: default; }
+.knopf:disabled, .knopf.rot:disabled { background: #E6E0D1; border-color: transparent; color: #3F4872; cursor: default; }
 /* Wer mit Tastatur bedient, sieht an jedem Knopf, Link und Feld, wo er gerade steht. */
-button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px solid var(--f-fokus); outline-offset: 3px; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--f-fokus); outline-offset: 3px; }
 .knopf.gefahr { border-color: var(--f-rot); color: var(--f-rot); }
+/* Beim Antippen antwortet auch, was kein Knopf mit Rahmen ist. */
+.reiter button:active:not([aria-selected="true"]) { background: rgba(251, 243, 220, 0.24); }
+.liste .eintrag:active { background: rgba(29, 42, 92, 0.08); }
+.verdeckt:active:not(.offen), .antippen:active { filter: brightness(0.93); }
 /* Mit Maus oder Trackpad antwortet jeder Knopf auf den Zeiger. */
 @media (hover: hover) {
   .knopf:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(0.96); }
@@ -64,7 +70,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
   .liste .eintrag:hover { background: rgba(29, 42, 92, 0.05); }
 }
 .knopf.rot { background: var(--f-rot); border-color: var(--f-rot); color: var(--f-creme-hell); }
-.knopf.leise { min-height: 44px; border-width: 1.5px; border-color: rgba(29, 42, 92, 0.4); background: transparent; font-weight: 600; }
+.knopf.leise { min-height: 44px; border-width: 1.5px; border-color: rgba(29, 42, 92, 0.6); background: transparent; font-weight: 600; }
 
 /* ============================================================ STAND */
 
@@ -102,7 +108,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
   .marke .schwung { font-size: 19px; }
   .marke h1 { font-size: calc((100vw - 150px) / 10.6); }
   .reiter { width: 100%; }
-  .reiter button { flex: 1; padding: 0 0.3em; font-size: 0.8em; }
+  /* Die Schrift wächst mit der Breite mit: „Einstellungen“ ragte sonst bei 360 px über die Leiste hinaus */
+  .reiter button { flex: 1 1 auto; padding: 0 0.2em; font-size: clamp(12px, 3.6vw, 14.4px); }
 }
 
 .hinweis {
@@ -141,8 +148,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 
 .zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 14px; margin-top: 28px; }
 .zahl { border: 1.5px solid var(--f-linie); border-radius: 16px; padding: 12px 16px; background: var(--f-papier); }
-.zahl b { display: block; font-weight: 800; font-size: 40px; line-height: 1.05; }
-.zahl span { font-size: 0.82em; color: var(--f-matt); }
+.zahl b { display: block; font-weight: 800; font-size: clamp(30px, 9.5vw, 40px); line-height: 1.05; }
+.zahl span { display: block; font-size: 0.9em; line-height: 1.3; color: var(--f-matt); }
 
 .liste { list-style: none; border: 1.5px solid var(--f-linie); border-radius: 16px; background: var(--f-papier); overflow: hidden; }
 .liste li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; }
@@ -158,8 +165,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 .liste .storno { text-decoration: line-through; color: var(--f-matt); }
 .liste .nr { font-weight: 800; min-width: 5.2em; }
 .liste .zeit { color: var(--f-matt); min-width: 3.6em; }
-.liste .erg { flex: 1; }
-.marke-g { color: var(--f-rot); font-weight: 700; }
+.liste .erg { flex: 1; min-width: 0; }
+/* Schmale Handys: Das Ergebnis rutscht in eine eigene Zeile, statt rechts in den Pfeil zu laufen oder abgeschnitten zu werden */
+@media (max-width: 400px) {
+  .liste .eintrag { position: relative; flex-wrap: wrap; gap: 2px 12px; padding-right: 36px; }
+  .liste li:has(> .erg) { flex-wrap: wrap; gap: 2px 12px; }
+  .liste .eintrag .erg, .liste li > .erg { flex: 1 1 100%; }
+  .liste .eintrag::after { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
+}
+/* „Getränk“ ist eine Los-Art, keine Warnung: fett, aber nicht rot */
+.marke-g { font-weight: 700; }
 
 /* Ziehung */
 /* Ziehung: ein einziger Preistopf. Darin stehen die Preise als Zeilen – jede Zeile zieht aus demselben Topf. */
@@ -185,7 +200,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 .feld { display: flex; flex-direction: column; gap: 4px; font-size: 0.86em; font-weight: 700; }
 .feld input {
   min-height: 48px; padding: 0 12px; font-size: 1.15em; font-weight: 500;
-  border: 2px solid rgba(29, 42, 92, 0.35); border-radius: 10px; background: #fff; width: 9em;
+  border: 2px solid rgba(29, 42, 92, 0.6); border-radius: 10px; background: #fff; width: 9em;
 }
 .feld input.breit { width: min(32em, 80vw); }
 .feld input.kurz { width: 6em; }
@@ -193,24 +208,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 .ergebnis-zeile.gut { border-left-color: var(--f-tanne); }
 .ergebnis-zeile.schlecht { border-left-color: var(--f-rot); }
 #pruefen .ergebnis-zeile { font-size: 1.12em; margin-bottom: 12px; }
-#pruefen #pruefKnoepfe { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 14px; }
+#pruefen #pruefKnoepfe { flex-direction: column; align-items: stretch; gap: 16px; margin-bottom: 14px; }
 #pruefen #pruefKnoepfe:not(:has(button:not([hidden]))) { display: none; }
 #pruefen .ergebnis-zeile p + p { margin-top: 8px; padding-top: 8px; border-top: 1.5px dashed var(--f-linie); }
 #pruefen .ergebnis-zeile.schlecht { background: #FBE9E7; }
 #pruefen .ergebnis-zeile.gut { background: #E8F3EA; }
-
-.tabelle { width: 100%; max-width: 640px; border-collapse: collapse; }
-.tabelle th, .tabelle td { text-align: left; padding: 6px 10px 6px 0; }
-.tabelle th { font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--f-matt); }
-.tabelle td.r, .tabelle th.r { text-align: right; }
-.tabelle input { min-height: 44px; width: 5em; padding: 0 10px; border: 2px solid rgba(29, 42, 92, 0.35); border-radius: 10px; background: #fff; }
+#pruefen .ergebnis-zeile.gut::before, #pruefen .ergebnis-zeile.schlecht::before { display: block; margin-bottom: 6px; font-size: 1.25em; font-weight: 800; line-height: 1.2; }
+#pruefen .ergebnis-zeile.gut::before { content: "✓ Gültig"; color: var(--f-tanne-tief); }
+#pruefen .ergebnis-zeile.schlecht::before { content: "✕ Nicht hergeben"; color: var(--f-rot); }
 
 /* Dialoge */
 dialog {
   margin: auto; border: 0; border-radius: 24px;
   background: var(--f-creme); color: var(--f-nacht);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  max-width: min(94vw, 900px); max-height: 94vh; overflow: auto;
+  max-width: min(94vw, 900px); max-height: 94vh; max-height: 94dvh; overflow: auto;
 }
 dialog::backdrop { background: rgba(16, 24, 74, 0.93); }
 .frage { padding: 26px; width: min(88vw, 480px); }
@@ -218,7 +230,17 @@ dialog::backdrop { background: rgba(16, 24, 74, 0.93); }
 .frage .zeile { justify-content: flex-end; margin: 0; }
 
 .los-dialog { padding: clamp(16px, 3vw, 28px); display: grid; grid-template-columns: minmax(240px, 1.1fr) minmax(240px, 1fr); gap: clamp(16px, 3vw, 32px); align-items: stretch; }
-@media (max-width: 640px) { .los-dialog { grid-template-columns: 1fr; } }
+/* Am Handy muss alles auf einen Blick passen: QR-Code ganz sichtbar, „Fertig“ immer erreichbar */
+@media (max-width: 640px) {
+  .los-dialog { grid-template-columns: 1fr; gap: 12px; padding-bottom: 0; }
+  .los-dialog .qr-seite { gap: 8px; }
+  .los-dialog .qr { width: min(100%, 42vh, 420px); width: min(100%, 42dvh, 420px); }
+  .los-dialog .seller-seite { gap: 10px; }
+  .los-dialog .losnummer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+  .los-dialog .losnummer b { font-size: 36px; }
+  .los-dialog .verdeckt:not(.offen) { min-height: 92px; padding: 12px 16px; }
+  .los-dialog .seller-seite .zeile { position: sticky; bottom: 0; padding: 10px 0 max(12px, env(safe-area-inset-bottom)); background: var(--f-creme); }
+}
 .qr-seite { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .qr-seite .block { font-size: clamp(28px, 4.2vw, 42px); color: var(--f-rot); }
 .qr { width: min(100%, 52vh, 420px); aspect-ratio: 1; padding: 10px; border: 1.5px solid var(--f-linie); border-radius: 16px; background: #fff; }
@@ -249,7 +271,7 @@ dialog::backdrop { background: rgba(16, 24, 74, 0.93); }
   background: linear-gradient(180deg, #C4222A, var(--f-rot-tief)); color: var(--f-creme-hell);
 }
 .verdeckt .dazu b { color: var(--f-gold-hell); font-size: 1.05em; }
-.verdeckt.offen[data-art="getraenk"] { background: linear-gradient(100deg, #C4222A, var(--f-rot-tief) 48%, var(--f-tanne-tief) 52%, #22843F); }
+.verdeckt.offen[data-art="getraenk"] { background: linear-gradient(100deg, #C4222A, var(--f-rot-tief) 48%, var(--f-tanne-tief) 52%, var(--f-tanne)); }
 .seller-seite .zeile { margin: 0; }
 .seller-seite .zeile .knopf.rot { flex: 1; }
 
@@ -562,7 +584,7 @@ body.los::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  *, *::before, *::after, ::backdrop { transition: none !important; animation: none !important; }
 }
 
 .nur-hier { margin: 0.8rem 0.2rem 0; }
@@ -588,7 +610,7 @@ body.los::after {
   width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0;
   background: radial-gradient(ellipse at 50% 40%, #2B3A8C 0%, var(--f-nacht) 45%, var(--f-nacht-tief) 100%); color: var(--f-creme-hell);
 }
-.zieh-buehne { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 2.2vh, 26px); padding: 24px; text-align: center; }
+.zieh-buehne { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 2.2vh, 26px); padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); text-align: center; }
 .zieh-buehne .schwung { font-size: clamp(26px, 5vw, 50px); color: var(--f-gold-hell); line-height: 1; }
 .zieh-preis { font-size: clamp(28px, 6vw, 66px); line-height: 1.1; max-width: 18ch; }
 .zieh-nr { font-size: clamp(16px, 2.6vw, 28px); letter-spacing: 0.18em; text-transform: uppercase; color: var(--f-gold-hell); margin-top: clamp(6px, 2vh, 22px); }
@@ -601,6 +623,7 @@ body.los::after {
 .zieh-unter { font-size: clamp(17px, 3vw, 30px); min-height: 1.4em; }
 .zieh-buehne .zeile { justify-content: center; margin-top: clamp(8px, 2.5vh, 30px); }
 .knopf.gross { min-height: 64px; padding: 0.5em 1.8em; font-size: clamp(20px, 3vw, 28px); }
+#ziehDialog .knopf.rot { border-color: var(--f-gold-hell); }
 #ziehDialog .knopf:not(.rot) { background: transparent; color: var(--f-creme-hell); border-color: rgba(251, 243, 220, 0.7); }
 @keyframes ziehZittern { 0% { transform: translateY(-2px); } 50% { transform: translateY(2px); } 100% { transform: translateY(-2px); } }
 @keyframes ziehKnall { 0% { transform: scale(0.55); opacity: 0.3; } 100% { transform: scale(1); opacity: 1; } }

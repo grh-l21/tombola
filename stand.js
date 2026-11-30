@@ -209,9 +209,11 @@
     offenesLos = los;
     const link = T.losLink(losSeite(), los);
     $('qr').innerHTML = QR.svg(link);
+    // Die Adresse selbst liest am Stand niemand – sie steckt im QR-Code. Die Zeile erscheint nur als Warnung.
     $('linkZeile').textContent = nurDiesesGeraet()
       ? 'Achtung: Dieser QR-Code führt auf „localhost“ und ist von Handys aus nicht erreichbar. Adresse in den Einstellungen eintragen.'
-      : link;
+      : '';
+    $('linkZeile').hidden = !nurDiesesGeraet();
     $('dNr').textContent = 'Nr. ' + T.nrText(los.nr);
     $('dCode').textContent = '';
     const feld = $('dErgebnis');
@@ -508,7 +510,7 @@
     clearInterval(ziehRollen);
     ziehRollen = setInterval(() => {
       zahlFeld.textContent = T.nrText(vorrat[Math.floor(Math.random() * vorrat.length)]);
-    }, 70);
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 450 : 70);   // „Bewegung reduzieren“: Die Zahlen wechseln ruhig statt zu flimmern
     zahlFeld.textContent = T.nrText(vorrat[0]);
     d.dataset.nr = String(nr);
     if (!d.open) d.showModal();
@@ -709,17 +711,18 @@
       if (r.gewinn) {
         const p = preisVon(r.gewinn);
         const name = p ? p.name : r.gewinn;
-        if (gewinnOffen) zeilen.push('Gültig – Gewinn aus der Ziehung: ' + name + '. Noch nicht übergeben.');
+        if (gewinnOffen) zeilen.push('Gewinn aus der Ziehung: ' + name + '. Noch nicht übergeben.');
         else if (eben === 'gewinn') zeilen.push('Vermerkt: Gewinn übergeben um ' + uhrzeit(r.los.gew) + ' Uhr (' + name + ').');
         else zeilen.push('Achtung: Der Gewinn (' + name + ') wurde schon übergeben, am ' + wann(r.los.gew) + ' Uhr.');
       }
-      if (getraenkOffen) zeilen.push((r.gewinn ? 'Dazu' : 'Gültig –') + ' ein Getränk (' + GETRAENK_TEXT + '). Noch nicht ausgegeben.');
+      if (getraenkOffen) zeilen.push((r.gewinn ? 'Dazu ein' : 'Ein') + ' Getränk (' + GETRAENK_TEXT + '). Noch nicht ausgegeben.');
       else if (eben === 'getraenk') zeilen.push('Vermerkt: Getränk ausgegeben um ' + uhrzeit(r.los.aus) + ' Uhr (Los Nr. ' + T.nrText(r.los.nr) + ').');
       else zeilen.push((gewinnOffen || eben ? 'Das' : 'Achtung: Das') + ' Getränk zu diesem Los wurde schon ausgegeben, am ' + wann(r.los.aus) + ' Uhr.');
       if (!r.gewinn && r.los.erg === T.TOPF) zeilen.push('Das Los liegt auch im Preistopf. Es wurde nicht gezogen.');
       gut = getraenkOffen || gewinnOffen || !!eben;
       if (getraenkOffen || gewinnOffen) geprueft = { nr: r.los.nr, pruef: r.los.pruef };
     }
+    // Das Urteil selbst („✓ Gültig“ oder „✕ Nicht hergeben“) setzt stil.css über die Klasse davor – als Wort und Zeichen, nicht nur als Farbe.
     // Ohne Verbindung kennt dieses Gerät nur den Stand vom letzten Abgleich.
     if (ohneListe && r.status === 'unbekannt') {
       zeilen.push('Gerade keine Verbindung zur gemeinsamen Liste – vielleicht hat es ein anderes Gerät verkauft. Mit Empfang noch einmal prüfen.');
@@ -1180,7 +1183,7 @@
         + 'Die Lose, die es schon abgegeben hat (' + zahl(g.lose) + '), bleiben in der Liste. '
         + 'Dabei wird auch der Team-Code erneuert – neue Geräte kommen nur noch mit dem neuen Code herein.'
       : 'Team-Code erneuern? Mit dem bisherigen Code kann danach niemand mehr beitreten. '
-        + 'Geräte, die schon dabei sind, verkaufen weiter; alle Lose bleiben. Neue Geräte fügst du danach an diesem Gerät hinzu.';
+        + 'Geräte, die schon dabei sind, verkaufen weiter; alle Lose bleiben. Neue Geräte fügt ihr danach an diesem Gerät hinzu.';
     if (!await frage(text, aktion === 'entfernen' ? 'Entfernen' : 'Erneuern')) return;
     nachladen();
     if (!sync) return;

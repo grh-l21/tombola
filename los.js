@@ -857,11 +857,20 @@
   // ---------- Ablauf ----------
   // Gewinnnummern holen. Ohne Netz oder vor der Ziehung gilt einfach das Ergebnis aus dem Link.
   let ohneNetz = false;
-  const gewinner = fetch('gewinner.json', { cache: 'no-store' })
+  // Bei schlechtem Empfang am Stand wird nicht endlos gewartet: Nach ein paar Sekunden zählt das wie „ohne Netz“,
+  // damit das Rubbelfeld nicht leer bleibt.
+  const abbruch = typeof AbortController === 'function' ? new AbortController() : null;
+  const frist = setTimeout(() => { if (abbruch) abbruch.abort(); }, 4000);
+  const gewinner = fetch('gewinner.json', { cache: 'no-store', signal: abbruch ? abbruch.signal : undefined })
     .then((r) => (r.ok ? r.json() : null))
-    .catch(() => { ohneNetz = true; return null; });
+    .catch(() => { ohneNetz = true; return null; })
+    .finally(() => clearTimeout(frist));
+  const spaetestens = (ms) => new Promise((fertig) => setTimeout(fertig, ms));
   const schrift = document.fonts && document.fonts.load
-    ? Promise.all([document.fonts.load('800 40px "Besley"'), document.fonts.load('600 16px "Besley"'), document.fonts.load('20px "Playball"')]).catch(() => {})
+    ? Promise.race([
+      Promise.all([document.fonts.load('800 40px "Besley"'), document.fonts.load('600 16px "Besley"'), document.fonts.load('20px "Playball"')]).catch(() => {}),
+      spaetestens(3000)
+    ])
     : Promise.resolve();
 
   Promise.all([gewinner, schrift]).then(([datei]) => {
