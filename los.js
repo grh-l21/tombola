@@ -21,6 +21,35 @@
   // Das geht nur unter einer https-Adresse.
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+  // ---------- Breite Ansicht ----------
+  // Manche Android-Handys zeigen die Seite als „Desktop-Website“, also rund 980 Punkte breit. Das Los ist höchstens
+  // 430 Punkte breit und wäre dann nur ein schmaler Streifen mit viel Platz links und rechts – genauso am Tablet.
+  // In dem Fall wird die ganze Seite passend vergrößert. Die Höhe begrenzt mit, damit das Rubbelfeld auf den Bildschirm passt.
+  // iPhone und iPad bleiben, wie sie sind: Dort tritt der Fall am Handy nicht auf, und die Vergrößerung ist dort nicht erprobt.
+  let lupe = 1;        // so stark ist die Seite gerade vergrößert
+  let rectMass = 1;    // ältere Browser melden Lage und Größe unvergrößert: Dann steht hier die Vergrößerung zum Umrechnen
+  let lupeBreite = 0;
+  const lupeStellen = () => {
+    if (window.innerWidth === lupeBreite) return;   // nur bei neuer Breite (Drehen), nicht wenn die Adressleiste ein- und ausfährt
+    lupeBreite = window.innerWidth;
+    const apple = !!(window.CSS && CSS.supports && CSS.supports('-webkit-touch-callout', 'none'));
+    let k = Math.min(window.innerWidth / 460, window.innerHeight / 800, 3);
+    if (apple || !('zoom' in document.body.style) || k < 1.2) k = 1;
+    k = Math.round(k * 100) / 100;
+    lupe = k;
+    document.body.style.zoom = k === 1 ? '' : String(k);
+    // Konfetti und Krümel liegen über dem ganzen Bildschirm und rechnen in Bildschirmpunkten: nicht mitvergrößern.
+    ['konfetti', 'spaene'].forEach((id) => { if ($(id)) $(id).style.zoom = k === 1 ? '' : String(1 / k); });
+    rectMass = k > 1 && document.body.getBoundingClientRect().width < window.innerWidth / Math.sqrt(k) ? k : 1;
+  };
+  // Lage und Größe eines Elements so, wie der Finger sie am Bildschirm trifft – auch bei vergrößerter Seite.
+  const amSchirm = (element) => {
+    const r = element.getBoundingClientRect();
+    return { left: r.left * rectMass, top: r.top * rectMass, width: r.width * rectMass, height: r.height * rectMass };
+  };
+  lupeStellen();
+  window.addEventListener('resize', lupeStellen);
+
   $('titel').textContent = DATEN.titel;
   $('verein').textContent = DATEN.verein || '';
   const los = T.linkLesen(location.hash);
@@ -619,7 +648,7 @@
 
   function rubbelfeld(fertig) {
     const canvas = $('decke');
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min((window.devicePixelRatio || 1) * lupe, 2);   // bei vergrößerter Seite feiner malen, sonst wirkt die Folie unscharf
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     canvas.width = Math.round(w * dpr);
@@ -703,9 +732,10 @@
         : 0;
       c.drawImage(tupfer, x - radius, y - radius, radius * 2, radius * 2);
       if (folieDa < 0.08) return;
-      const r = canvas.getBoundingClientRect();
-      if (Math.random() < folieDa) kruemel(r.left + x, r.top + y, rx, ry);
-      if (Math.random() < folieDa * 0.6) kruemel(r.left + x, r.top + y, rx, ry);
+      const r = amSchirm(canvas);
+      const m = r.width / w || 1;
+      if (Math.random() < folieDa) kruemel(r.left + x * m, r.top + y * m, rx, ry);
+      if (Math.random() < folieDa * 0.6) kruemel(r.left + x * m, r.top + y * m, rx, ry);
       // Ein feines Kribbeln unter dem Finger, wo das Handy es kann (Android).
       const jetzt = Date.now();
       if (navigator.vibrate && !ruhig && jetzt - gesummt > 90) {
@@ -717,9 +747,11 @@
     let seitTupfer = 0;                // Weg seit dem letzten Tupfer
     let zaehler = 0;
     let erledigt = false;
+    // Der Finger wird in Bildschirmpunkten gemeldet, gemalt wird im Maß der Folie beim Aufbau (w mal h) – auch wenn
+    // die Seite vergrößert ist oder das Feld seither seine Größe geändert hat.
     const punkt = (e) => {
-      const r = canvas.getBoundingClientRect();
-      return [e.clientX - r.left, e.clientY - r.top];
+      const r = amSchirm(canvas);
+      return [(e.clientX - r.left) * w / (r.width || w), (e.clientY - r.top) * h / (r.height || h)];
     };
     const wisch = (a, b) => {
       const dx = b[0] - a[0];
@@ -776,7 +808,7 @@
     c.scale(dpr, dpr);
     const farben = ['#009934', '#00A2E8', '#FFEB00', '#FF0000', '#FBF3DC', '#E6BE5A', '#B8191F'];
     const zufall = (a, b) => a + Math.random() * (b - a);
-    const feld = $('ergebnis').getBoundingClientRect();
+    const feld = amSchirm($('ergebnis'));
     const mx = feld.left + feld.width / 2;
     const my = feld.top + feld.height / 2;
     const teile = [];
