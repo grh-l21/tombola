@@ -326,10 +326,33 @@
 
   // Der Link im QR-Code "Gerät hinzufügen": die Internet-Adresse der Tombola (daten.js) mit dem Team-Code.
   // Ist keine hinterlegt, gilt die Adresse, unter der die App gerade läuft.
-  function teamLink(adresse, seite, code) {
+  // Mit Namen ist es der Link zum Verschicken: Beim Verkäufer ist der Name dann schon eingetragen.
+  // Der Name steht hinter dem "#" – dieser Teil der Adresse wird nicht an den Server der Seite geschickt.
+  function teamLink(adresse, seite, code, name) {
     const fest = String(adresse || '').trim();
     const basis = fest ? fest.replace(/\/?$/, '/') : new URL('./', seite).href;
-    return basis.split('#')[0].split('?')[0] + '#team=' + code;
+    const n = nameSauber(name);
+    // Auch Punkt, Klammer & Co. werden verschlüsselt: Manche Chat-Apps schneiden sie am Ende eines Links ab.
+    const verpackt = encodeURIComponent(n).replace(/[!'()*.~]/g, (z) => '%' + z.charCodeAt(0).toString(16).toUpperCase());
+    return basis.split('#')[0].split('?')[0] + '#team=' + code + (n ? '&name=' + verpackt : '');
+  }
+
+  // Name eines Geräts oder Verkäufers: ohne Steuerzeichen, einfache Leerzeichen, höchstens 40 Zeichen.
+  function nameSauber(name) {
+    const text = String(name || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+    return Array.from(text).slice(0, 40).join('').trim();
+  }
+
+  // Liest den Teil der Adresse hinter dem "#": { code, name } oder null, wenn es kein Beitritts-Link ist.
+  function teamLinkLesen(hash) {
+    const m = /^#team=([^&]*)(?:&name=([^&]*))?(?:&.*)?$/.exec(String(hash || ''));
+    if (!m) return null;
+    let code = null;
+    try { code = codeLesen(decodeURIComponent(m[1])); } catch (e) { /* kaputt kopiert */ }
+    if (!code) return null;
+    let name = '';
+    try { name = nameSauber(decodeURIComponent(m[2] || '')); } catch (e) { /* der Name bleibt leer */ }
+    return { code, name };
   }
 
   // "localhost" ist nur am selben Gerät erreichbar – ein Handy kommt dort nicht hin.
@@ -541,7 +564,7 @@
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
     gewinnerDatei, losGewinn, losStatus, preisListe, kontaktLinks, losPruefen, ausgeben, statistik,
     sicherung, sicherungLesen,
-    NUMMERN, besitzer, ersteNr, teamCode, codeText, codeLesen, teamLink, nurAmGeraet,
+    NUMMERN, besitzer, ersteNr, teamCode, codeText, codeLesen, teamLink, teamLinkLesen, nameSauber, nurAmGeraet,
     abgleichNeu, abgleichVormerken, abgleichOffen, abgleichWer, abgleichCodeNeu, abgleichAnfrage, abgleichAntwort, abgleichGeleert
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

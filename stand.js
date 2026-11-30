@@ -999,12 +999,12 @@
     leiste.classList.toggle('warn', warn);
   }
 
-  function nameFragen(text, ja) {
+  function nameFragen(text, ja, vorName) {
     return new Promise((fertig) => {
       const d = $('beitrittDialog');
       $('beitrittText').textContent = text;
       $('beitrittJa').textContent = ja;
-      $('beitrittName').value = '';
+      $('beitrittName').value = vorName || '';
       d.returnValue = 'nein';
       d.addEventListener('close', () => fertig(d.returnValue === 'ja' ? $('beitrittName').value.trim() : null), { once: true });
       d.showModal();
@@ -1041,14 +1041,51 @@
       ? 'Achtung: Dieser QR-Code führt auf „localhost“ und ist von Handys aus nicht erreichbar.'
       : 'Führt zu ' + link.split('#')[0];
     $('teamCodeText').textContent = T.codeText(sync.code);
+    $('teamName').value = '';
+    $('teamSendenText').textContent = '';
+    $('teamLinkFeld').hidden = true;
     $('teamDialog').showModal();
     $('teamFertig').focus();
   }
   $('teamFertig').addEventListener('click', () => $('teamDialog').close());
+
+  // Der Link zum Verschicken: derselbe wie im QR-Code, dazu der Name des Verkäufers.
+  // Am Handy geht das Teilen-Menü auf (WhatsApp, SMS, Mail …), sonst kommt der Link in die Zwischenablage.
+  $('teamSenden').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!sync || sync.codeAlt) return;
+    const name = T.nameSauber($('teamName').value);
+    const link = T.teamLink(DATEN.adresse, location.href, sync.code, name);
+    const fuer = name ? ' für „' + name + '“' : '';
+    const text = (name ? 'Hallo ' + name + ', mit' : 'Mit') + ' diesem Link kommst du in die Verkaufs-App der Glühwein-Tombola. Bitte nicht weitergeben.\n' + link;
+    const fertig = (meldung, linkZeigen) => {
+      $('teamSendenText').textContent = meldung;
+      $('teamLinkFeld').hidden = !linkZeigen;
+      if (linkZeigen) { $('teamLinkFeld').value = link; $('teamLinkFeld').select(); return; }
+      $('teamName').value = '';
+      $('teamName').focus();   // gleich weiter mit dem nächsten Namen
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+        fertig('Link' + fuer + ' weitergegeben. Jetzt kann der nächste Name hinein.', false);
+        return;
+      } catch (fehler) {
+        if (fehler && fehler.name === 'AbortError') return;   // Teilen-Menü wieder zugemacht
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      fertig('Link' + fuer + ' kopiert. Jetzt in WhatsApp, SMS oder Mail einfügen.', false);
+    } catch (fehler) {
+      fertig('Link' + fuer + ' – bitte markieren und kopieren:', true);
+    }
+  });
+  $('teamLinkFeld').addEventListener('focus', () => $('teamLinkFeld').select());
   $('geraetHinzu').addEventListener('click', teamZeigen);
 
   // neu = true legt die Liste an (dieses Gerät wird Gerät 1), sonst tritt das Gerät einer vorhandenen Liste bei.
-  async function beitreten(code, neu) {
+  async function beitreten(code, neu, vorName) {
     nachladen();
     if (!ABLAGE) {
       await frage('Die gemeinsame Liste ist noch nicht eingerichtet.', 'OK');
@@ -1066,7 +1103,7 @@
     const text = neu
       ? 'Gemeinsame Liste anlegen? Dieses Gerät wird Gerät 1.' + (n ? ' Die ' + zahl(n) + (n === 1 ? ' Los' : ' Lose') + ' dieses Geräts kommen in die gemeinsame Liste.' : '')
       : 'Dieses Gerät zur gemeinsamen Liste hinzufügen?' + (n ? ' Achtung: Die ' + zahl(n) + (n === 1 ? ' Los' : ' Lose') + ', die jetzt auf diesem Gerät liegen, werden dabei gelöscht.' : '');
-    const name = await nameFragen(text, neu ? 'Anlegen' : 'Beitreten');
+    const name = await nameFragen(text, neu ? 'Anlegen' : 'Beitreten', vorName);
     if (name === null) return;
     let beitritt;
     let anlegen;   // das Anlege-Passwort; gefragt wird erst, wenn die gemeinsame Liste eines verlangt
@@ -1260,11 +1297,10 @@
 
   // Ein neues Gerät scannt den QR-Code "Gerät hinzufügen": Die Adresse endet dann auf #team=…
   function beitrittAusAdresse() {
-    const m = /^#team=(.+)$/.exec(location.hash);
-    if (!m) return;
+    if (!/^#team=/.test(location.hash)) return;
+    const link = T.teamLinkLesen(location.hash);
     history.replaceState(null, '', location.pathname + location.search);   // der Code soll nicht in der Adresszeile stehen bleiben
-    const code = T.codeLesen(decodeURIComponent(m[1]));
-    if (code) beitreten(code, false);
+    if (link) beitreten(link.code, false, link.name);   // ein mitgeschickter Name ist schon eingetragen
   }
 
   function zeichnen() {

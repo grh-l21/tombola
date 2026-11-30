@@ -215,7 +215,16 @@
     <div class="link-zeile" id="teamAdresse"></div>
     <p class="text">Oder dort unter Einstellungen diesen Team-Code eintippen:</p>
     <div class="team-code ziffern" id="teamCodeText"></div>
-    <p class="klein-text">Wer diesen Code hat, kann alle Lose sehen und ändern. Bitte nur im Team zeigen.</p>
+    <form class="team-senden" id="teamSenden">
+      <p class="text">Oder dem Verkäufer einen Link schicken:</p>
+      <label class="feld">Name des Verkäufers
+        <input class="breit" id="teamName" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="send" placeholder="z. B. Anna">
+      </label>
+      <button class="knopf" id="teamSendenKnopf">Link senden</button>
+      <p class="klein-text" id="teamSendenText" role="status"></p>
+      <input class="team-link" id="teamLinkFeld" readonly hidden aria-label="Link zum Kopieren">
+    </form>
+    <p class="klein-text">Wer diesen Code oder Link hat, kann alle Lose sehen und ändern. Bitte nur im Team zeigen und den Link jedem einzeln schicken.</p>
     <div class="zeile"><button class="knopf rot" id="teamFertig">Fertig</button></div>
   </div>
 </dialog>
