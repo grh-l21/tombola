@@ -57,6 +57,7 @@
       <span class="block">Los verkaufen</span>
       <span class="preis" id="preisText"></span>
     </button>
+    <button class="knopf mehrere-knopf" id="mehrere">Mehrere Lose verkaufen</button>
 
     <div class="zahlen">
       <div class="zahl"><b class="ziffern" id="zHeute">0</b><span>Lose heute</span></div>
@@ -186,6 +187,44 @@
         <button class="knopf leise" id="dStorno">Storno</button>
         <button class="knopf" id="dAus" hidden>Getränk ausgegeben</button>
         <button class="knopf rot" id="dFertig">Fertig</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Mehrere Lose auf einmal: zuerst die Anzahl, dann ein QR-Code für alle Lose -->
+<dialog id="mengeDialog" aria-labelledby="mengeTitel">
+  <form method="dialog" class="frage menge">
+    <p class="block" id="mengeTitel">Mehrere Lose</p>
+    <div class="menge-wahl" role="group" aria-label="Anzahl der Lose">
+      <button type="button" class="knopf" id="mengeMinus" aria-label="Ein Los weniger">−</button>
+      <output class="ziffern" id="mengeZahl" aria-live="polite">2</output>
+      <button type="button" class="knopf" id="mengePlus" aria-label="Ein Los mehr">+</button>
+    </div>
+    <p class="menge-summe" id="mengeSumme"></p>
+    <div class="zeile">
+      <button class="knopf" value="nein" id="mengeNein">Abbrechen</button>
+      <button class="knopf rot" value="ja" id="mengeJa">Verkaufen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="paketDialog" aria-labelledby="paketTitel">
+  <div class="los-dialog paket">
+    <div class="qr-seite">
+      <div class="block" id="paketTitel">Bitte scannen</div>
+      <div class="qr" id="paketQr"></div>
+      <p class="klein-text">Ein QR-Code für alle Lose. Der Kunde rubbelt sie am Handy der Reihe nach auf.</p>
+      <div class="link-zeile" id="paketLinkZeile"></div>
+    </div>
+    <div class="seller-seite">
+      <div class="losnummer"><b class="ziffern" id="pAnzahl"></b><span class="matt" id="pSumme"></span></div>
+      <button class="verdeckt" id="pErgebnis"></button>
+      <ul class="liste paket-liste" id="pListe"></ul>
+      <div class="zeile">
+        <button class="knopf leise" id="pStorno">Storno</button>
+        <button class="knopf" id="pAus" hidden>Getränke ausgegeben</button>
+        <button class="knopf rot" id="pFertig">Fertig</button>
       </div>
     </div>
   </div>

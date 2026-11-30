@@ -146,6 +146,17 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 /* Die Schrift bleibt auch bei 320 und 360 Punkten Breite innerhalb des gestrichelten Rahmens. */
 .verkauf-knopf .block { font-size: clamp(26px, 8.6vw, 96px); }
 .verkauf-knopf .preis { font-family: "Playball", Georgia, serif; font-size: clamp(24px, 3.6vw, 38px); line-height: 1; color: var(--f-gold-hell); }
+/* Mehrere Lose auf einmal */
+.mehrere-knopf { width: 100%; min-height: 56px; margin-top: 12px; font-size: 1.1em; }
+.menge .block { font-size: clamp(24px, 4vw, 34px); color: var(--f-rot); text-align: center; margin-bottom: 14px; }
+.menge-wahl { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 10px; }
+.menge-wahl .knopf { width: 68px; min-height: 68px; padding: 0; border-radius: 50%; font-size: 34px; line-height: 1; }
+.menge-wahl output { min-width: 1.6em; text-align: center; font-weight: 800; font-size: 64px; line-height: 1; }
+.frage p.menge-summe { text-align: center; font-weight: 700; }
+.paket .qr-seite .klein-text { max-width: 26em; }
+.paket-liste { flex: none; }
+.paket-liste .eintrag { min-height: 48px; }
+.verdeckt.offen[data-art="paket"] { gap: 8px; }
 
 .zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 14px; margin-top: 28px; }
 .zahl { border: 1.5px solid var(--f-linie); border-radius: 16px; padding: 12px 16px; background: var(--f-papier); }
@@ -318,6 +329,23 @@ body.los::after {
 .los-kopf .verein { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; margin-top: 10px; font-weight: 600; font-size: 14px; color: var(--f-creme-hell); }
 .los-kopf .logo { display: block; height: 32px; width: auto; }
 
+/* Mehrere Lose in einem Link: Leiste über dem Los, nach dem Aufrubbeln „Nächstes Los“ */
+.paket-leiste { position: relative; width: 100%; max-width: 430px; margin: -4px 0 16px; padding: 0 6px; color: var(--f-creme-hell); }
+.paket-leiste p { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+.paket-leiste ol { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.paket-leiste a {
+  display: flex; align-items: center; justify-content: center; min-width: 46px; height: 46px; padding: 0 8px;
+  border: 2px solid rgba(251, 243, 220, 0.55); border-radius: 12px; color: var(--f-creme-hell); font-weight: 800; text-decoration: none;
+}
+.paket-leiste a.auf { background: rgba(251, 243, 220, 0.16); }
+.paket-leiste a.auf::after { content: "✓"; margin-left: 4px; font-size: 0.8em; color: var(--f-gold-hell); }
+.paket-leiste a[aria-current] { background: var(--f-gold-hell); border-color: var(--f-gold-hell); color: var(--f-nacht); }
+.paket-leiste a[aria-current].auf::after { color: var(--f-nacht); }
+.weiter { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border-radius: 14px; background: linear-gradient(180deg, #131B50, #2B3076); color: var(--f-creme-hell); }
+.weiter h2 { font-size: 1.05em; font-weight: 800; line-height: 1.25; color: var(--f-gold-hell); }
+.weiter p { font-weight: 600; }
+.details .weiter a.weiter-knopf { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 16px; border-radius: 12px; background: var(--f-gold-hell); color: var(--f-nacht); font-weight: 800; font-size: 1.12em; text-decoration: none; }
+.details .weiter a.weiter-knopf::after { content: "›"; margin-left: 10px; font-size: 1.3em; line-height: 1; }
 .los .karte { width: 100%; max-width: 430px; border-radius: 20px; background: var(--f-creme); color: var(--f-nacht); overflow: hidden; }
 /* Kerben links und rechts an der Abrisslinie, wie beim Ticket am Flyer */
 .los .ticket {

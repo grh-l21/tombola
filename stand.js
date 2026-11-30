@@ -106,9 +106,10 @@
     if (!kaputt.has(LS_SYNC) && !kaputt.has(LS_STAND)) sync = syncLesen();
   }
   // Hinter einem offenen Los wird nicht neu gezeichnet – die Listen würden das Ergebnis verraten.
+  const losOffen = () => $('losDialog').open || $('paketDialog').open;
   function auffrischen() {
     nachladen();
-    if (!$('losDialog').open) zeichnen();
+    if (!losOffen()) zeichnen();
   }
   window.addEventListener('storage', (e) => {
     if (e.key === null || e.key === LS_STAND || e.key === LS_CONFIG || e.key === LS_SYNC) auffrischen();
@@ -298,6 +299,171 @@
   });
   $('losDialog').addEventListener('close', () => { offenesLos = null; zeichnen(); $('verkaufen').focus(); });
 
+  // ---------- Mehrere Lose auf einmal ----------
+  // Der Kunde bekommt einen QR-Code für alle Lose. Jedes Los bleibt ein eigenes Los mit Nummer und Prüfcode.
+  let offenesPaket = null;
+  let menge = T.PAKET_MIN;
+  const loseText = (n) => zahl(n) + (n === 1 ? ' Los' : ' Lose');
+
+  function mengeZeigen() {
+    $('mengeZahl').textContent = String(menge);
+    $('mengeMinus').disabled = menge <= T.PAKET_MIN;
+    $('mengePlus').disabled = menge >= T.PAKET_MAX;
+    $('mengeSumme').textContent = config.preis ? loseText(menge) + ' = ' + zahl(menge * config.preis) + ' €' : loseText(menge);
+    $('mengeJa').textContent = loseText(menge) + ' verkaufen';
+  }
+  $('mengeMinus').addEventListener('click', () => { menge = Math.max(T.PAKET_MIN, menge - 1); mengeZeigen(); });
+  $('mengePlus').addEventListener('click', () => { menge = Math.min(T.PAKET_MAX, menge + 1); mengeZeigen(); });
+
+  $('mehrere').addEventListener('click', () => {
+    const d = $('mengeDialog');
+    menge = T.PAKET_MIN;
+    mengeZeigen();
+    d.returnValue = 'nein';
+    d.addEventListener('close', () => { if (d.returnValue === 'ja') mehrereVerkaufen(menge); else $('mehrere').focus(); }, { once: true });
+    d.showModal();
+    $('mengePlus').focus();
+  });
+
+  function mehrereVerkaufen(anzahl) {
+    nachladen();
+    // Erst auf einer Kopie: Verkauft wird nur, wenn alle Nummern frei sind und alle Lose in einen QR-Code passen.
+    const probe = { lose: stand.lose.slice() };
+    let lose;
+    try {
+      lose = T.verkaufenMehrere(probe, config, rand01, Date.now(), sync ? sync.geraet : 1, anzahl);
+      QR.svg(T.paketLink(losSeite(), lose));
+    } catch (e) {
+      frage(/QR-Code/.test(e.message) ? 'So viele Lose passen nicht in einen QR-Code. Bitte weniger Lose auf einmal verkaufen.' : e.message, 'OK');
+      return;
+    }
+    stand.lose.push(...lose);
+    if (sync) lose.forEach((los) => T.abgleichVormerken(sync, { los: los.nr }));
+    standUndSyncSpeichern();
+    zeigePaket(lose);
+    abgleichen();
+  }
+
+  function zeigePaket(lose) {
+    offenesPaket = { lose, offen: false };
+    $('paketQr').innerHTML = QR.svg(T.paketLink(losSeite(), lose));
+    $('paketLinkZeile').textContent = nurDiesesGeraet()
+      ? 'Achtung: Dieser QR-Code führt auf „localhost“ und ist von Handys aus nicht erreichbar. Adresse in den Einstellungen eintragen.'
+      : '';
+    $('paketLinkZeile').hidden = !nurDiesesGeraet();
+    $('pAnzahl').textContent = loseText(lose.length);
+    const summe = lose.reduce((s, l) => s + (l.preis || 0), 0);
+    $('pSumme').textContent = 'Nr. ' + T.nrText(lose[0].nr) + ' bis ' + T.nrText(lose[lose.length - 1].nr) + (summe ? ' · ' + zahl(summe) + ' €' : '');
+    const feld = $('pErgebnis');
+    feld.className = 'verdeckt';
+    delete feld.dataset.art;
+    feld.replaceChildren(el('span', '', 'Ergebnisse zeigen'), el('small', '', 'für den Ausschank oder wenn kein Handy da ist'));
+    $('pAus').hidden = true;
+    paketListe();
+    $('paketDialog').showModal();
+    $('paketDialog').scrollTop = 0;   // beim Wieder-Öffnen steht der QR-Code oben, nicht die Stelle von vorhin
+    $('pFertig').focus();
+  }
+
+  // Die Lose des Pakets: Antippen zeigt ein Los einzeln (eigener QR-Code, einzeln stornieren).
+  function paketListe() {
+    const p = offenesPaket;
+    $('pListe').replaceChildren(...p.lose.map((los) => {
+      const li = el('li');
+      const knopf = el('button', 'eintrag');
+      knopf.type = 'button';
+      knopf.setAttribute('aria-label', 'Los Nr. ' + T.nrText(los.nr) + ' einzeln zeigen');
+      knopf.append(el('span', 'nr ziffern', 'Nr. ' + T.nrText(los.nr)));
+      if (p.offen) {
+        knopf.append(
+          el('span', 'zeit ziffern', los.pruef),
+          el('span', 'erg' + (los.erg === T.GETRAENK ? ' marke-g' : ''), ergebnisText(los.erg) + (los.aus ? (los.erg === T.TOPF ? ' · Getränk ausgegeben' : ' · ausgegeben') : ''))
+        );
+      } else {
+        knopf.append(el('span', 'erg', 'einzeln zeigen'));
+      }
+      knopf.addEventListener('click', () => { $('paketDialog').close(); zeigeLos(los); });
+      li.append(knopf);
+      return li;
+    }));
+  }
+
+  function paketErgebnis() {
+    const p = offenesPaket;
+    const feld = $('pErgebnis');
+    const n = p.lose.length;
+    const topf = p.lose.filter((l) => l.erg === T.TOPF).length;
+    const offen = p.lose.filter((l) => !l.aus).length;
+    feld.className = 'verdeckt offen gewinn';
+    feld.dataset.art = 'paket';
+    const getraenk = !offen ? 'Alle Getränke sind ausgegeben.'
+      : offen < n ? 'Noch ' + zahl(offen) + (offen === 1 ? ' Getränk' : ' Getränke') + ' auszugeben.'
+      : GETRAENK_TEXT + ' – jetzt ausgeben.';
+    feld.replaceChildren(
+      el('span', 'block', zahl(n) + ' Getränke'),
+      el('small', '', topf ? zahl(topf) + (topf === 1 ? ' Los liegt' : ' Lose liegen') + ' im Preistopf – Losnummer und Prüfcode mitgeben.' : 'Kein Los im Preistopf.'),
+      el('small', 'aus-text', getraenk)
+    );
+    $('pAus').hidden = !offen;
+    $('pAus').textContent = offen === n ? 'Getränke ausgegeben' : zahl(offen) + (offen === 1 ? ' Getränk ausgegeben' : ' Getränke ausgegeben');
+    paketListe();
+  }
+
+  $('pErgebnis').addEventListener('click', () => {
+    if (!offenesPaket || offenesPaket.offen) return;
+    offenesPaket.offen = true;
+    paketErgebnis();
+    // Am Handy rückt das Ergebnis nach oben, damit darunter auch die Liste der Lose zu sehen ist.
+    requestAnimationFrame(() => {
+      const fenster = $('paketDialog');
+      const ab = $('pAnzahl').parentElement.getBoundingClientRect().top - fenster.getBoundingClientRect().top - 12;
+      if (ab > 0 && fenster.scrollHeight > fenster.clientHeight) fenster.scrollTop += ab;
+    });
+  });
+
+  // Alle Getränke des Pakets auf einmal vermerken. Wer nur einen Teil holt: „Fertig“ – der Rest wird beim Prüfen vermerkt.
+  $('pAus').addEventListener('click', () => {
+    if (!offenesPaket) return;
+    nachladen();
+    const jetzt = Date.now();
+    offenesPaket.lose.forEach((los) => {
+      if (T.ausgeben(stand, los.nr, jetzt) && sync) T.abgleichVormerken(sync, { aus: los.nr });
+    });
+    standUndSyncSpeichern();
+    abgleichen();
+    offenesPaket.lose = offenesPaket.lose.map((los) => stand.lose.find((l) => l.nr === los.nr) || los);
+    paketErgebnis();
+    $('pFertig').focus();
+  });
+
+  $('pFertig').addEventListener('click', () => $('paketDialog').close());
+  $('pStorno').addEventListener('click', async () => {
+    const p = offenesPaket;
+    if (!p) return;
+    const n = p.lose.length;
+    if (!await frage('Alle ' + loseText(n) + ' stornieren (Nr. ' + T.nrText(p.lose[0].nr) + ' bis ' + T.nrText(p.lose[n - 1].nr) + ')? '
+      + 'Sie zählen dann nicht mehr und nehmen an keiner Ziehung teil. Ein einzelnes Los stornieren: in der Liste antippen.', 'Alle stornieren')) return;
+    nachladen();
+    const gezogen = p.lose.filter((los) => PREISE.some((preis) => T.gezogene(stand, preis.id).includes(los.nr)));
+    if (gezogen.length) {
+      await frage('Los Nr. ' + gezogen.map((l) => T.nrText(l.nr)).join(', ') + ' wurde schon gezogen und lässt sich nicht mehr stornieren. '
+        + 'Es wurde kein Los storniert. Die anderen Lose bitte einzeln stornieren.', 'OK');
+      return;
+    }
+    p.lose.forEach((los) => { if (T.stornieren(stand, los.nr) && sync) T.abgleichVormerken(sync, { storno: los.nr }); });
+    standUndSyncSpeichern();
+    $('paketDialog').close();
+    zeichnen();
+    abgleichen();
+  });
+  // Öffnet sich danach ein einzelnes Los des Pakets, bleibt der Blick dort.
+  $('paketDialog').addEventListener('close', () => {
+    offenesPaket = null;
+    if ($('losDialog').open) return;
+    zeichnen();
+    $('mehrere').focus();
+  });
+
   function zeichneVerkauf() {
     const st = T.statistik(stand, Date.now());
     $('preisText').textContent = config.preis ? zahl(config.preis) + ' € pro Los' : '';
@@ -329,7 +495,11 @@
         knopf.type = 'button';
         knopf.setAttribute('aria-label', 'Los Nr. ' + T.nrText(los.nr) + ' noch einmal zeigen');
         knopf.append(...teile);
-        knopf.addEventListener('click', () => zeigeLos(los));
+        // Wurde es mit anderen zusammen verkauft, erscheint wieder der QR-Code für alle diese Lose.
+        knopf.addEventListener('click', () => {
+          const paket = T.paketVon(stand, los);
+          if (paket.length > 1) zeigePaket(paket); else zeigeLos(los);
+        });
         li.append(knopf);
       }
       return li;
@@ -947,7 +1117,7 @@
         abgleichFehler = null;
         if (r.meldung) melden(r.meldung);
         if (!T.abgleichOffen(sync)) {
-          if (!$('losDialog').open) zeichnen(); else zeichneStatus();
+          if (!losOffen()) zeichnen(); else zeichneStatus();
           return true;
         }
       }

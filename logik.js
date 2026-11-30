@@ -106,6 +106,29 @@
     return los;
   }
 
+  // Mehrere Lose in einem Zug: Jedes wird eigens ausgelost, alle tragen dieselbe Uhrzeit – daran sind sie später
+  // als zusammen verkauft zu erkennen. Entweder werden alle verkauft oder keines.
+  const PAKET_MIN = 2;
+  const PAKET_MAX = 10;
+  function verkaufenMehrere(stand, config, rand01, jetzt, geraet, anzahl) {
+    if (!Number.isInteger(anzahl) || anzahl < PAKET_MIN || anzahl > PAKET_MAX) {
+      throw new Error('Auf einmal gehen ' + PAKET_MIN + ' bis ' + PAKET_MAX + ' Lose.');
+    }
+    const probe = { lose: stand.lose.slice() };
+    const neu = [];
+    for (let i = 0; i < anzahl; i++) neu.push(verkaufen(probe, config, rand01, jetzt, geraet));   // wirft, wenn der Nummernbereich voll ist
+    stand.lose.push(...neu);
+    return neu;
+  }
+
+  // Die Lose, die zusammen mit diesem verkauft wurden (es selbst eingeschlossen), nach Nummer geordnet; ohne stornierte.
+  function paketVon(stand, los) {
+    const geraet = besitzer(los.nr);
+    return stand.lose
+      .filter((l) => l.t === los.t && besitzer(l.nr) === geraet && (!l.storno || l.nr === los.nr))
+      .sort((a, b) => a.nr - b.nr);
+  }
+
   // Storno geht nur, solange das Los nicht gezogen wurde.
   // Mit mehreren Geräten kann es trotzdem passieren, dass ein gezogenes Los storniert ist: wenn ein Gerät storniert,
   // bevor es von der Ziehung erfährt. Dann gilt das Storno – siehe gueltigGezogene.
@@ -130,6 +153,41 @@
     const nr = Number(m[1]);
     if (nr < 1) return null;
     return { nr, erg: m[2], pruef: m[3] };
+  }
+
+  // Ein QR-Code für mehrere Lose: Die Lose stehen hintereinander, mit "_" getrennt. Das erste steht da wie im Link
+  // eines einzelnen Loses; folgt die nächste Nummer direkt, wird sie nicht wiederholt ("8501-G-ECMG_T-ABCD").
+  // "stelle" (ab 0) sagt, welches Los gerade offen ist – am Ende des Links steht sie ab 1 gezählt.
+  const LINK_MAX = 20;
+  function paketLink(basis, lose, stelle) {
+    let davor = null;
+    const teile = lose.map((l) => {
+      const teil = (davor !== null && l.nr === davor + 1 ? '' : l.nr + '-') + l.erg + '-' + l.pruef;
+      davor = l.nr;
+      return teil;
+    });
+    if (stelle !== undefined) teile.push(String(stelle + 1));
+    return basis.split('#')[0] + '#' + teile.join('_');
+  }
+
+  // Liest den Link eines oder mehrerer Lose: { lose, pos } oder null. pos (ab 0) ist das Los, das gerade offen ist.
+  function paketLesen(hash) {
+    const teile = String(hash || '').replace(/^#/, '').split('_');
+    let pos = 0;
+    if (teile.length > 1 && /^\d{1,2}$/.test(teile[teile.length - 1])) pos = Number(teile.pop()) - 1;
+    if (teile.length > LINK_MAX) return null;
+    const lose = [];
+    for (const teil of teile) {
+      const m = /^(?:(\d{1,6})-)?([GT])-([A-Z2-9]{4})$/.exec(teil);
+      if (!m) return null;
+      const davor = lose.length ? lose[lose.length - 1].nr : 0;
+      const nr = m[1] ? Number(m[1]) : davor + 1;
+      if (!lose.length && !m[1]) return null;   // das erste Los nennt immer seine Nummer
+      if (nr < 1 || nr <= davor) return null;   // aufsteigend, keine Nummer doppelt
+      lose.push({ nr, erg: m[2], pruef: m[3] });
+    }
+    if (!lose.length || pos < 0 || pos >= lose.length) return null;
+    return { lose, pos };
   }
 
   // Gegencheck am Stand: Wer das Los eines Kunden mit einem Stand-Handy scannt, kommt von der Los-Seite
@@ -559,8 +617,8 @@
   const api = {
     GETRAENK, TOPF, STANDARD_CONFIG,
     configPruefen, leererStand, standPruefen,
-    auslosen, pruefcode, verkaufen, stornieren,
-    nrText, losLink, linkLesen, pruefLink, pruefLinkLesen,
+    auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, PAKET_MIN, PAKET_MAX, stornieren,
+    nrText, losLink, linkLesen, paketLink, paketLesen, pruefLink, pruefLinkLesen,
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
     gewinnerDatei, losGewinn, losStatus, preisListe, kontaktLinks, losPruefen, ausgeben, statistik,
     sicherung, sicherungLesen,

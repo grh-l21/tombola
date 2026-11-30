@@ -52,11 +52,16 @@
 
   $('titel').textContent = DATEN.titel;
   $('verein').textContent = DATEN.verein || '';
-  const los = T.linkLesen(location.hash);
-  if (!los) {
+  // Im Link steht ein Los – oder mehrere, wenn sie zusammen gekauft wurden. Dann ist immer eines davon offen.
+  const paket = T.paketLesen(location.hash);
+  if (!paket) {
     $('fehler').hidden = false;
     return;
   }
+  const los = paket.lose[paket.pos];
+  const mehrere = paket.lose.length > 1;
+  // Die Adresse dieses einen Loses: für den QR-Code zum Vorzeigen, das gespeicherte Bild und den Gegencheck am Stand.
+  const losAdresse = T.losLink(location.href, los);
 
   const nr = 'Nr. ' + T.nrText(los.nr);
   // Der Preis, den dieses Los bei der Ziehung gewonnen hat. Steht ein Preis nicht mehr in daten.js, bleibt es bei „Ein Preis“.
@@ -65,11 +70,12 @@
     return p ? p.name : 'Ein Preis';
   };
   const GETRAENK = 'Glühwein oder Schnaitl Bier';
-  const merkKey = 'tombola.los.' + los.nr + '-' + los.pruef;
+  const merkKeyVon = (l) => 'tombola.los.' + l.nr + '-' + l.pruef;
+  const merkKey = merkKeyVon(los);
   const gemerkt = (() => { try { return localStorage.getItem(merkKey); } catch (e) { return null; } })();
   const merken = (status) => { try { localStorage.setItem(merkKey, status); } catch (e) { /* privater Modus */ } };
 
-  document.title = 'Los ' + nr + ' – ' + DATEN.titel;
+  document.title = 'Los ' + nr + (mehrere ? ' (' + (paket.pos + 1) + ' von ' + paket.lose.length + ')' : '') + ' – ' + DATEN.titel;
   $('nr').textContent = nr;
   $('nr').classList.toggle('lang', T.nrText(los.nr).length > 4);   // Lose von Gerät 2 aufwärts haben fünf oder sechs Stellen
   $('fussNr').textContent = 'Los ' + nr;
@@ -87,8 +93,56 @@
     } catch (e) { return false; }
   })();
   if (standGeraet) {
-    $('standBalken').href = T.pruefLink(location.href, los);
+    $('standBalken').href = T.pruefLink(losAdresse, los);
     $('standBalken').hidden = false;
+  }
+
+  // ---------- Mehrere Lose ----------
+  // Oben steht eine Leiste mit allen Losen des Kaufs. Ein Wechsel ändert nur den Teil der Adresse nach dem # –
+  // die Seite lädt dann neu (siehe oben) und zeigt das gewählte Los wie ein einzelnes.
+  const speicherGeht = (() => { try { localStorage.getItem(merkKey); return true; } catch (e) { return false; } })();
+  const istAuf = (l) => { try { return !!localStorage.getItem(merkKeyVon(l)); } catch (e) { return false; } };
+  const stelleLink = (i) => T.paketLink(location.href, paket.lose, i);
+  function leisteZeichnen() {
+    if (!mehrere) return;
+    const liste = el('ol');
+    liste.append(...paket.lose.map((l, i) => {
+      const a = el('a', istAuf(l) ? 'auf' : '', String(i + 1));
+      a.href = stelleLink(i);
+      a.setAttribute('aria-label', 'Los ' + (i + 1) + ', Nr. ' + T.nrText(l.nr) + (istAuf(l) ? ', schon aufgerubbelt' : ''));
+      if (i === paket.pos) a.setAttribute('aria-current', 'true');
+      const li = el('li');
+      li.append(a);
+      return li;
+    }));
+    $('paketLeiste').replaceChildren(el('p', '', 'Los ' + (paket.pos + 1) + ' von ' + paket.lose.length), liste);
+    $('paketLeiste').hidden = false;
+  }
+  leisteZeichnen();
+
+  // Nach dem Aufrubbeln: weiter zum nächsten Los, das noch zu ist – oder die Übersicht, wenn alle offen sind.
+  function weiterKasten() {
+    const n = paket.lose.length;
+    const reihe = paket.lose.map((l, i) => i).filter((i) => i > paket.pos).concat(speicherGeht ? paket.lose.map((l, i) => i).filter((i) => i < paket.pos) : []);
+    const naechstes = reihe.find((i) => !istAuf(paket.lose[i]));
+    const kasten = el('div', 'weiter');
+    if (naechstes !== undefined) {
+      const zu = speicherGeht ? paket.lose.filter((l) => !istAuf(l)).length : n - paket.pos - 1;
+      const a = el('a', 'weiter-knopf', 'Nächstes Los aufrubbeln');
+      a.href = stelleLink(naechstes);
+      kasten.append(el('p', '', zu === 1 ? 'Ein Los ist noch zu.' : 'Noch ' + zu + ' Lose sind zu.'), a);
+      return kasten;
+    }
+    const getraenk = paket.lose.filter((l) => l.erg === T.GETRAENK).length;
+    const topf = n - getraenk;
+    const teile = [];
+    if (getraenk) teile.push(getraenk + ' × Getränk');
+    if (topf) teile.push(topf + ' × im Preistopf');
+    kasten.append(
+      el('h2', '', 'Alle ' + n + ' Lose sind aufgerubbelt'),
+      el('p', '', teile.join(', ') + '. Zu jedem Los gibt es ein Getränk – zeig am Stand jedes Los einzeln. Oben wechselst du zwischen deinen Losen.')
+    );
+    return kasten;
   }
 
   // ---------- Inhalte je nach Ergebnis ----------
@@ -161,7 +215,7 @@
   function qrKasten(status) {
     if (status !== 'getraenk' && status !== 'imTopf' && status !== 'gewonnen') return null;
     let svg;
-    try { svg = window.QR.svg(location.href); } catch (e) { return null; }
+    try { svg = window.QR.svg(losAdresse); } catch (e) { return null; }
     const kasten = el('div', 'kontakt vorzeigen');
     const qr = el('div', 'qr');
     qr.innerHTML = svg;
@@ -391,7 +445,7 @@
     const qy = ky + kh - 60 - qg;
     let qrDa = false;
     try {
-      const q = window.QR.matrix(location.href);
+      const q = window.QR.matrix(losAdresse);
       const rand = 3;
       const modul = Math.floor(qg / (q.n + 2 * rand));
       const groesse = modul * (q.n + 2 * rand);
@@ -547,6 +601,10 @@
     $('karte').classList.toggle('mit-dazu', dazu);
     $('ansage').textContent = i.dach + ': ' + i.gross + (dazu ? '. Dazu ein Getränk: ' + GETRAENK : '');
     merken(status);
+    if (mehrere) {
+      leisteZeichnen();
+      $('details').prepend(weiterKasten());
+    }
     if (feiern && !ruhig) auftritt(i.stufe);
   }
 
