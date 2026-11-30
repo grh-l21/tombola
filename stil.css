@@ -140,7 +140,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   mask: radial-gradient(circle 20px at 0 50%, transparent 19px, #000 19.6px), radial-gradient(circle 20px at 100% 50%, transparent 19px, #000 19.6px);
   mask-composite: intersect;
 }
-.verkauf-knopf::before { content: ""; position: absolute; inset: 14px 34px; border: 3px dashed rgba(251, 243, 220, 0.5); border-radius: 14px; pointer-events: none; }
+.verkauf-knopf::before { content: ""; position: absolute; top: 14px; right: 34px; bottom: 14px; left: 34px; border: 3px dashed rgba(251, 243, 220, 0.5); border-radius: 14px; pointer-events: none; }
 .verkauf-knopf:active { transform: scale(0.99); filter: brightness(0.9); }
 .verkauf-knopf:focus-visible { outline: 4px solid var(--f-gold-hell); outline-offset: -10px; }
 .verkauf-knopf .block { font-size: clamp(34px, 9.2vw, 96px); }
@@ -282,18 +282,19 @@ dialog::backdrop { background: rgba(16, 24, 74, 0.93); }
 body.los {
   position: relative; overflow-x: hidden;
   display: flex; flex-direction: column; align-items: center;
+  padding: 0 14px 48px;   /* Ersatzwert für ältere Handys; neuere nehmen die nächste Zeile */
   padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   background: none; color: var(--f-creme-hell);
   font-size: 17px;
 }
 html:has(body.los) { background: #10184A; }
 body.los::before {
-  content: ""; position: fixed; inset: 0; z-index: -2;
+  content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -2;
   background: linear-gradient(180deg, #10184A 0%, #1B2562 42%, #3A3776 80%, #5C4E85 100%);
 }
 /* Schnee: drei Lagen Punkte, die langsam nach unten wandern */
 body.los::after {
-  content: ""; position: fixed; inset: -220px 0 0 0; z-index: -1; pointer-events: none;
+  content: ""; position: fixed; top: -220px; right: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none;
   background-image:
     radial-gradient(circle, rgba(255, 255, 255, 0.85) 1.3px, transparent 1.9px),
     radial-gradient(circle, rgba(255, 255, 255, 0.5) 1px, transparent 1.6px),
@@ -307,16 +308,16 @@ body.los::after {
 }
 @keyframes schneien { to { transform: translateY(220px); } }
 
-.los .zweige { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: min(100%, 520px); pointer-events: none; }
+.los .zweige { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; pointer-events: none; }
 
-.los-kopf { position: relative; width: min(100%, 430px); padding: 104px 6px 20px; }
+.los-kopf { position: relative; width: 100%; max-width: 430px; padding: 104px 6px 20px; }
 .los-kopf .schwung { color: var(--f-gold-hell); font-size: 27px; line-height: 1; }
 /* Der Titel soll in eine Zeile passen: Die Schrift ist rund 10,4-mal so breit wie hoch. */
-.los-kopf h1 { font-size: min(38px, calc((100vw - 44px) / 10.4)); letter-spacing: -0.02em; white-space: nowrap; color: var(--f-creme-hell); margin-top: 6px; }
+.los-kopf h1 { font-size: 30px; font-size: min(38px, calc((100vw - 44px) / 10.4)); letter-spacing: -0.02em; white-space: nowrap; color: var(--f-creme-hell); margin-top: 6px; }
 .los-kopf .verein { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; margin-top: 10px; font-weight: 600; font-size: 14px; color: var(--f-creme-hell); }
 .los-kopf .logo { display: block; height: 32px; width: auto; }
 
-.los .karte { width: min(100%, 430px); border-radius: 20px; background: var(--f-creme); color: var(--f-nacht); overflow: hidden; }
+.los .karte { width: 100%; max-width: 430px; border-radius: 20px; background: var(--f-creme); color: var(--f-nacht); overflow: hidden; }
 /* Kerben links und rechts an der Abrisslinie, wie beim Ticket am Flyer */
 .los .ticket {
   --kerbe: 80px;
@@ -326,26 +327,35 @@ body.los::after {
   mask-composite: intersect;
 }
 .abriss {
-  position: relative; height: 80px; padding: 0 clamp(16px, 6vw, 24px);
+  position: relative; height: 80px; padding: 0 20px; padding: 0 clamp(16px, 6vw, 24px);
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: var(--f-rot); color: var(--f-creme-hell);
 }
 .abriss::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: 0; border-bottom: 3px dashed rgba(251, 243, 220, 0.7); }
-.abriss .wort { display: flex; align-items: center; gap: 8px; font-size: clamp(20px, 6.4vw, 26px); white-space: nowrap; color: var(--f-gold-hell); }
+.abriss .wort { display: flex; align-items: center; gap: 8px; font-size: 22px; font-size: clamp(20px, 6.4vw, 26px); white-space: nowrap; color: var(--f-gold-hell); }
 .abriss .wort::before { content: "★"; font-style: normal; font-size: 0.75em; color: var(--f-gold); }
-.abriss .block { font-size: clamp(28px, 9vw, 36px); white-space: nowrap; }
+.abriss .block { font-size: 30px; font-size: clamp(28px, 9vw, 36px); white-space: nowrap; }
 .los .ziffern { font-variant-numeric: lining-nums; }
 
 .rubbelfeld { position: relative; margin: 20px 18px 18px; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: var(--f-nacht); }
 /* Wer nach dem Aufdecken weiterrubbelt, soll weder Text markieren noch das Flaschenbild "anfassen". */
+/* Ältere Handys (etwa iPhones vor iOS 15) kennen „aspect-ratio“ nicht. Ohne diesen Ersatz hätte das Rubbelfeld dort
+   keine Höhe: Das Los wäre nur ein schmaler Streifen ohne Feld zum Rubbeln. */
+@supports not (aspect-ratio: 1 / 1) {
+  .rubbelfeld::before { content: ""; display: block; padding-top: 100%; }
+  .ergebnis[data-art="getraenk"] .pille { width: 46%; }
+  .dazu .pille { width: 18px; }
+  .ergebnis[data-stufe="gross"]::before, .ergebnis[data-stufe="haupt"]::before { height: 0; padding-top: 160%; }
+  .qr { height: auto; }
+}
 .rubbelfeld, .rubbelfeld * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .rubbelfeld img { pointer-events: none; -webkit-user-drag: none; }
-.rubbelfeld canvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity 0.45s, transform 0.45s; }
+.rubbelfeld canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity 0.45s, transform 0.45s; }
 .rubbelfeld canvas.weg { opacity: 0; transform: scale(1.18); pointer-events: none; }
 
 /* Das Ergebnis unter der Rubbelschicht. data-art: getraenk · imTopf · gewonnen · nichtGezogen */
 .ergebnis {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   padding: 16px; text-align: center;
   background: linear-gradient(180deg, #131B50, #2B3076); color: var(--f-creme-hell);
 }
@@ -353,8 +363,8 @@ body.los::after {
 .ergebnis .bild { display: block; width: 100%; height: 100%; overflow: visible; }
 .ergebnis .worte { display: flex; flex-direction: column; align-items: inherit; gap: 6px; }
 .ergebnis .dach { font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.8em; }
-.ergebnis .gross { font-size: clamp(30px, 10vw, 44px); color: var(--f-gold-hell); text-wrap: balance; hyphens: auto; overflow-wrap: break-word; }
-.ergebnis .gross.lang { font-size: clamp(19px, 6.2vw, 27px); }
+.ergebnis .gross { font-size: 34px; font-size: clamp(30px, 10vw, 44px); color: var(--f-gold-hell); text-wrap: balance; hyphens: auto; overflow-wrap: break-word; }
+.ergebnis .gross.lang { font-size: 22px; font-size: clamp(19px, 6.2vw, 27px); }
 .ergebnis .klein { font-weight: 600; font-size: 0.95em; }
 
 /* Getränke-Los: ein Bild mit beiden Getränken – links das Häferl Glühwein auf Rot, rechts die Flasche Schnaitl auf Grün. */
@@ -371,7 +381,7 @@ body.los::after {
   background: var(--f-gold-hell); color: var(--f-nacht); font-weight: 800; font-size: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 .ergebnis[data-art="getraenk"] .worte { position: relative; z-index: 1; width: 100%; gap: 3px; padding: 10px 12px 13px; background: linear-gradient(180deg, #131B50, #2B3076); }
-.ergebnis[data-art="getraenk"] .gross { font-size: clamp(26px, 8.6vw, 38px); }
+.ergebnis[data-art="getraenk"] .gross { font-size: 30px; font-size: clamp(26px, 8.6vw, 38px); }
 
 .ergebnis[data-stufe="still"] { background: #E6E0D1; color: var(--f-nacht); box-shadow: inset 0 0 0 3px rgba(29, 42, 92, 0.14); border-radius: 16px; }
 .ergebnis[data-stufe="still"] .motiv { width: 62%; height: 36%; }
@@ -418,6 +428,7 @@ body.los::after {
 /* Nur auf Geräten des Stands: führt vom gescannten Los zur Prüfung in der Stand-App. */
 .stand-balken {
   position: sticky; top: 0; z-index: 20; align-self: stretch; display: block;
+  margin: 0 -14px;
   margin: 0 calc(-1 * max(14px, env(safe-area-inset-right))) 0 calc(-1 * max(14px, env(safe-area-inset-left)));
   padding: 14px 18px; background: var(--f-gold-hell); color: var(--f-nacht);
   font-size: 1.05em; text-align: center; text-decoration: none; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
@@ -429,9 +440,9 @@ body.los::after {
 .fehler { padding: 30px 22px; text-align: center; }
 .fehler .block { font-size: 36px; color: var(--f-rot); margin-bottom: 10px; }
 
-#konfetti { position: fixed; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }
+#konfetti { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }
 /* Folienkrümel, die beim Rubbeln wegfliegen – über dem Los, damit sie auch über den Rand des Feldes fallen können. */
-#spaene { position: fixed; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
+#spaene { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
 
 /* ---------------------------------------------- Auftritt nach dem Rubbeln */
 /* .offen     = Ergebnis ist aufgedeckt (auch beim späteren Wiederöffnen): ruhige Dauerbewegung.
@@ -453,7 +464,7 @@ body.los::after {
 }
 
 /* Funkelnde Sternchen rund um den Preis */
-.ergebnis .funken { position: absolute; inset: 0; display: none; }
+.ergebnis .funken { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; }
 .ergebnis.offen[data-stufe="gross"] .funken, .ergebnis.offen[data-stufe="haupt"] .funken { display: block; }
 .funken i {
   position: absolute; width: 20px; height: 20px; background: var(--f-gold-hell); transform: scale(0);
@@ -485,7 +496,7 @@ body.los::after {
 .dampf:nth-child(3) { animation-delay: -1.8s; }
 .ergebnis.offen .dampf { animation-name: dampfen; animation-duration: 2.7s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
 .ergebnis[data-stufe="klein"] .motiv { transform-origin: 50% 85%; }
-.ergebnis .blasen { position: absolute; inset: 0; z-index: 0; display: none; }
+.ergebnis .blasen { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; display: none; }
 .ergebnis.offen[data-art="getraenk"] .blasen { display: block; }
 .blasen i { position: absolute; bottom: -14px; width: 10px; height: 10px; border: 2px solid rgba(255, 255, 255, 0.5); border-radius: 50%; opacity: 0; animation: perlen 3.4s ease-in infinite; }
 .blasen i:nth-child(1) { left: 50%; animation-delay: 0s; }
