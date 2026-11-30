@@ -176,12 +176,26 @@
     zeichnen();
   }
   reiter.forEach((b) => b.addEventListener('click', () => zeige(b.dataset.ansicht)));
+
+  // Admin oder Verkäufer: Ein Gerät, das einer gemeinsamen Liste nur beigetreten ist, sieht Verkauf, Prüfen und "Mein Gerät".
+  // Alles andere (Ziehung, Preis, Quote, Adressen, Löschen für alle) bleibt beim Admin. Was dazugehört, trägt die Klasse "nur-admin".
+  const verkaeufer = () => T.rolle(sync) === 'verkauf';
+  const einstName = () => (verkaeufer() ? '„Mein Gerät“' : 'Einstellungen');
+  function ansichtAnwenden() {
+    const v = verkaeufer();
+    document.body.classList.toggle('verkaeufer', v);
+    $('reiter-einstellungen').textContent = v ? 'Mein Gerät' : 'Einstellungen';
+    // Steht das Gerät gerade auf der Ziehung (eben erst beigetreten), geht es zurück zum Verkauf.
+    if (v && !$('ziehung').hidden) zeige('verkauf');
+  }
+
   // Mit den Pfeiltasten von Reiter zu Reiter, wie bei Reitern üblich.
   document.querySelector('.reiter').addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const i = reiter.indexOf(document.activeElement);
+    const sichtbar = reiter.filter((b) => !(verkaeufer() && b.classList.contains('nur-admin')));
+    const i = sichtbar.indexOf(document.activeElement);
     if (i < 0) return;
-    const ziel = reiter[(i + (e.key === 'ArrowRight' ? 1 : reiter.length - 1)) % reiter.length];
+    const ziel = sichtbar[(i + (e.key === 'ArrowRight' ? 1 : sichtbar.length - 1)) % sichtbar.length];
     ziel.focus();
     zeige(ziel.dataset.ansicht);
     e.preventDefault();
@@ -1146,6 +1160,10 @@
     $('nurHier').textContent = sync
       ? 'Dieses Gerät ist Gerät ' + sync.geraet + ' der gemeinsamen Liste. Jedes Los wird zuerst hier gespeichert und dann an die gemeinsame Liste geschickt.'
       : 'Die Lose liegen nur auf diesem Gerät. Bitte immer am selben Gerät verkaufen – ein zweites Gerät führt eine eigene Liste und zählt wieder ab Nr. 0001.';
+    // Verkäufer bleiben an der gemeinsamen Liste, damit jedes Los dort ankommt. Verlassen können sie nur, wenn sie entfernt wurden.
+    const bleibt = verkaeufer() && abgleichFehler !== 'entfernt';
+    $('listeVerlassen').hidden = bleibt;
+    $('listeDabei').hidden = !sync || bleibt;
     if (!sync) return;
     const wartend = sync.offen.lose.length;
     const zuletzt = sync.kontakt ? 'zuletzt abgeglichen um ' + uhrzeit(sync.kontakt) : 'noch nicht abgeglichen';
@@ -1154,9 +1172,9 @@
     if (abgleichFehler === 'entfernt') {
       text = ENTFERNT + ' '
         + (wartend ? zahl(wartend) + (wartend === 1 ? ' Los liegt' : ' Lose liegen') + ' nur auf diesem Gerät – bitte jetzt eine Sicherung exportieren. ' : 'Alle Lose dieses Geräts sind in der gemeinsamen Liste. ')
-        + 'Zum Neuanfangen unter Einstellungen „Dieses Gerät zurücksetzen“, zum Weiterverkaufen mit den Losen von hier „Gemeinsame Liste verlassen“.';
+        + 'Zum Neuanfangen unter ' + einstName() + ' auf „Dieses Gerät zurücksetzen“ tippen, zum Weiterverkaufen mit den Losen von hier auf „Gemeinsame Liste verlassen“.';
     } else if (abgleichFehler === 'unbekannt' || abgleichFehler === 'geraet') {
-      text = 'Die gemeinsame Liste kennt dieses Gerät nicht – vielleicht wurde sie gelöscht. Bitte unter Einstellungen „Dieses Gerät zurücksetzen“ und danach neu beitreten oder eine neue Liste anlegen.';
+      text = 'Die gemeinsame Liste kennt dieses Gerät nicht – vielleicht wurde sie gelöscht. Bitte unter ' + einstName() + ' auf „Dieses Gerät zurücksetzen“ tippen und danach neu beitreten oder eine neue Liste anlegen.';
     } else if (abgleichFehler) {
       text = 'Keine Verbindung zur gemeinsamen Liste (' + zuletzt + '). '
         + (wartend ? zahl(wartend) + (wartend === 1 ? ' Los wartet' : ' Lose warten') + ' auf diesem Gerät und ' + (wartend === 1 ? 'wird' : 'werden') + ' nachgeliefert. ' : '')
@@ -1262,7 +1280,8 @@
       return;
     }
     if (sync) {
-      await frage('Dieses Gerät hängt schon an einer gemeinsamen Liste. Zum Wechseln zuerst unter Einstellungen die gemeinsame Liste verlassen.', 'OK');
+      await frage('Dieses Gerät hängt schon an einer gemeinsamen Liste. Zum Wechseln zuerst unter '
+        + (verkaeufer() ? '„Mein Gerät“ dieses Gerät zurücksetzen.' : 'Einstellungen die gemeinsame Liste verlassen.'), 'OK');
       return;
     }
     const n = stand.lose.length;
@@ -1425,26 +1444,52 @@
     await frage((aktion === 'entfernen' ? name + ' ist entfernt. ' : '') + 'Der neue Team-Code gilt ab sofort. Unter „Gerät hinzufügen“ zeigt dieses Gerät ihn an.', 'OK');
   }
 
-  $('verwalten').addEventListener('click', async () => {
-    nachladen();
-    if (!sync) return;
-    let text = 'Admin-Bereich: Geräte entfernen oder den Team-Code erneuern. Bitte das Anlege-Passwort eingeben.';
+  // Fragt das Anlege-Passwort ab und lässt es von der gemeinsamen Liste prüfen. Liefert deren Antwort oder null.
+  async function adminPruefen(text) {
     for (;;) {
       adminPasswort = await passwortFragen(text);
-      if (adminPasswort === null) return;
+      if (adminPasswort === null) return null;
       try {
-        const r = await adminRuf({ aktion: 'pruefen' });
-        zeichneAdmin(r.geraete);
-        break;
+        return await adminRuf({ aktion: 'pruefen' });
       } catch (e) {
         if (e.kurz === 'anlegen') { text = 'Das Passwort stimmt nicht. Bitte noch einmal eingeben.'; continue; }
         adminPasswort = null;
         await frage(adminFehlerText(e), 'OK');
-        return;
+        return null;
       }
     }
+  }
+
+  $('verwalten').addEventListener('click', async () => {
+    nachladen();
+    if (!sync) return;
+    const r = await adminPruefen('Admin-Bereich: Geräte entfernen oder den Team-Code erneuern. Bitte das Anlege-Passwort eingeben.');
+    if (!r || !sync) return;
+    zeichneAdmin(r.geraete);
     $('adminDialog').showModal();
     $('adminFertig').focus();
+  });
+
+  // Admin-Ansicht an einem Verkäufer-Gerät: zum Beispiel für das Gerät, mit dem gezogen wird.
+  // Das Passwort wird nur für diese eine Prüfung gebraucht und nirgends gespeichert.
+  $('adminAn').addEventListener('click', async () => {
+    nachladen();
+    if (!sync) return;
+    const r = await adminPruefen('Admin-Ansicht: Dieses Gerät zeigt dann auch die Ziehung und alle Einstellungen. Bitte das Anlege-Passwort eingeben.');
+    adminPasswort = null;
+    if (!r) return;
+    nachladen();
+    if (!sync) return;
+    T.adminSetzen(sync, true);
+    syncSpeichern();
+    zeichnen();
+  });
+  $('adminAus').addEventListener('click', () => {
+    nachladen();
+    if (!sync) return;
+    T.adminSetzen(sync, false);
+    syncSpeichern();
+    zeichnen();
   });
   $('adminCode').addEventListener('click', () => adminAendern('code'));
   $('adminFertig').addEventListener('click', () => $('adminDialog').close());
@@ -1453,12 +1498,16 @@
   function zeichneListe() {
     $('listeNeu').hidden = !ABLAGE || !!sync;
     $('listeBeitreten').hidden = !ABLAGE || !!sync;
-    $('listeDabei').hidden = !sync;
+    const v = verkaeufer();
+    $('listeTitel').textContent = v ? 'Dieses Gerät' : 'Mehrere Geräte';
+    $('adminAus').hidden = !(sync && sync.geraet !== 1 && sync.admin === true);
     $('listeText').textContent = !ABLAGE
       ? 'Die gemeinsame Liste für mehrere Verkaufsgeräte ist noch nicht eingerichtet. Bis dahin bitte nur an einem Gerät verkaufen.'
       : sync
         ? 'Dieses Gerät ist Gerät ' + sync.geraet + (sync.name ? ' („' + sync.name + '“)' : '') + ' der gemeinsamen Liste. Seine Losnummern beginnen bei '
-          + T.nrText(T.ersteNr(sync.geraet)) + '. Preis, Quote und Abholfrist gelten für alle Geräte gemeinsam.'
+          + T.nrText(T.ersteNr(sync.geraet)) + (v
+            ? '. Jedes Los wird zuerst hier gespeichert und dann an die gemeinsame Liste geschickt.'
+            : '. Preis, Quote und Abholfrist gelten für alle Geräte gemeinsam.')
         : 'Sollen mehrere Geräte verkaufen, tippt das erste auf „Mit mehreren Geräten verkaufen“. Es legt damit eine gemeinsame Liste an und zeigt einen QR-Code. Jedes weitere Gerät scannt ihn oder tippt hier den Team-Code ein.';
     $('loeschenText').textContent = sync
       ? 'Löscht alle verkauften Lose und die Ziehung auf allen Geräten der gemeinsamen Liste. Die Einstellungen bleiben.'
@@ -1474,6 +1523,7 @@
   }
 
   function zeichnen() {
+    ansichtAnwenden();
     zeichneStatus();
     zeichneHinweis();
     if (!$('verkauf').hidden) zeichneVerkauf();

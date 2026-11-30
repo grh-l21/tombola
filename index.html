@@ -27,7 +27,7 @@
   <nav class="reiter" role="tablist" aria-label="Bereiche">
     <button role="tab" id="reiter-verkauf" aria-controls="verkauf" data-ansicht="verkauf" aria-selected="true">Verkauf</button>
     <button role="tab" id="reiter-pruefen" aria-controls="pruefen" data-ansicht="pruefen" aria-selected="false" tabindex="-1">Prüfen</button>
-    <button role="tab" id="reiter-ziehung" aria-controls="ziehung" data-ansicht="ziehung" aria-selected="false" tabindex="-1">Ziehung</button>
+    <button role="tab" class="nur-admin" id="reiter-ziehung" aria-controls="ziehung" data-ansicht="ziehung" aria-selected="false" tabindex="-1">Ziehung</button>
     <button role="tab" id="reiter-einstellungen" aria-controls="einstellungen" data-ansicht="einstellungen" aria-selected="false" tabindex="-1">Einstellungen</button>
   </nav>
 </header>
@@ -119,7 +119,9 @@
   </section>
 
   <!-- ================================================= Einstellungen -->
+  <!-- Was die Klasse "nur-admin" trägt, sehen Verkäufer nicht: Geräte, die einer gemeinsamen Liste nur beigetreten sind. -->
   <section id="einstellungen" role="tabpanel" aria-labelledby="reiter-einstellungen" hidden>
+    <div class="nur-admin">
     <h2>Lospreis und Quote</h2>
     <p class="text">Zu jedem Los gibt es ein Getränk (Glühwein oder Schnaitl Bier). Ein Teil der Lose liegt zusätzlich im Preistopf für die Ziehung.</p>
     <div class="zeile">
@@ -138,8 +140,9 @@
       <label class="feld">Adresse <input class="breit" id="fLosSeite" inputmode="url" placeholder="https://…/los.html"></label>
     </div>
     <p class="text matt" id="losSeiteText"></p>
+    </div>
 
-    <h2>Mehrere Geräte</h2>
+    <h2 id="listeTitel">Mehrere Geräte</h2>
     <p class="text" id="listeText"></p>
     <div class="zeile" id="listeNeu" hidden>
       <button class="knopf" id="listeAnlegen">Mit mehreren Geräten verkaufen</button>
@@ -151,8 +154,9 @@
       <button class="knopf" type="submit">Beitreten</button>
     </form>
     <div class="zeile" id="listeDabei" hidden>
-      <button class="knopf" id="geraetHinzu">Gerät hinzufügen</button>
-      <button class="knopf" id="verwalten">Verwalten (Admin)</button>
+      <button class="knopf nur-admin" id="geraetHinzu">Gerät hinzufügen</button>
+      <button class="knopf nur-admin" id="verwalten">Verwalten (Admin)</button>
+      <button class="knopf leise" id="adminAus" hidden>Admin-Ansicht beenden</button>
       <button class="knopf leise" id="listeVerlassen">Gemeinsame Liste verlassen</button>
     </div>
 
@@ -160,15 +164,23 @@
     <p class="text" id="sicherungStand"></p>
     <div class="zeile">
       <button class="knopf" data-aktion="sichern">Sicherung exportieren</button>
-      <button class="knopf" id="einspielen">Sicherung einspielen</button>
+      <button class="knopf nur-admin" id="einspielen">Sicherung einspielen</button>
       <input type="file" id="sicherungDatei" accept="application/json,.json" hidden>
     </div>
 
     <h2>Neu anfangen</h2>
-    <p class="text" id="loeschenText"></p>
-    <div class="zeile"><button class="knopf gefahr" id="allesLoeschen">Alle Lose löschen</button></div>
+    <div class="nur-admin">
+      <p class="text" id="loeschenText"></p>
+      <div class="zeile"><button class="knopf gefahr" id="allesLoeschen">Alle Lose löschen</button></div>
+    </div>
     <p class="text">„Dieses Gerät zurücksetzen“ macht nur dieses eine Gerät wieder leer: Es löscht hier die Lose und die Ziehung und löst das Gerät von der gemeinsamen Liste. Die gemeinsame Liste und die anderen Geräte bleiben, wie sie sind. Die Einstellungen bleiben.</p>
     <div class="zeile"><button class="knopf gefahr" id="geraetZurueck">Dieses Gerät zurücksetzen</button></div>
+
+    <div class="nur-verkauf">
+      <h2>Admin-Ansicht</h2>
+      <p class="text">Nur für die Person, die die Tombola leitet: Mit dem Anlege-Passwort zeigt dieses Gerät auch die Ziehung und alle Einstellungen.</p>
+      <div class="zeile"><button class="knopf leise" id="adminAn">Admin-Ansicht einschalten</button></div>
+    </div>
   </section>
 </main>
 

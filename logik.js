@@ -450,6 +450,17 @@
     };
   }
 
+  // Wer sieht was? Ein Gerät, das allein verkauft oder die gemeinsame Liste angelegt hat (Gerät 1), sieht alles.
+  // Jedes weitere Gerät sieht nur Verkauf und Prüfen – außer es wurde mit dem Anlege-Passwort freigeschaltet.
+  // Das räumt die App für die Verkäufer auf; geschützt ist damit nichts, das macht die gemeinsame Liste selbst.
+  function rolle(sync) {
+    if (!sync) return 'admin';
+    return sync.geraet === 1 || sync.admin === true ? 'admin' : 'verkauf';
+  }
+  function adminSetzen(sync, an) {
+    if (an) sync.admin = true; else delete sync.admin;
+  }
+
   // Merkzettel aus einer älteren Fassung der App kennen "ausgegeben" und "Gewinn übergeben" noch nicht.
   const ausOffen = (sync) => (Array.isArray(sync.offen.aus) ? sync.offen.aus : (sync.offen.aus = []));
   const gewOffen = (sync) => (Array.isArray(sync.offen.gew) ? sync.offen.gew : (sync.offen.gew = []));
@@ -622,7 +633,7 @@
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
     gewinnerDatei, losGewinn, losStatus, preisListe, kontaktLinks, losPruefen, ausgeben, statistik,
     sicherung, sicherungLesen,
-    NUMMERN, besitzer, ersteNr, teamCode, codeText, codeLesen, teamLink, teamLinkLesen, nameSauber, nurAmGeraet,
+    NUMMERN, besitzer, ersteNr, teamCode, codeText, codeLesen, teamLink, teamLinkLesen, nameSauber, nurAmGeraet, rolle, adminSetzen,
     abgleichNeu, abgleichVormerken, abgleichOffen, abgleichWer, abgleichCodeNeu, abgleichAnfrage, abgleichAntwort, abgleichGeleert
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
