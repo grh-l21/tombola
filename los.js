@@ -71,6 +71,7 @@
 
   document.title = 'Los ' + nr + ' – ' + DATEN.titel;
   $('nr').textContent = nr;
+  $('nr').classList.toggle('lang', T.nrText(los.nr).length > 4);   // Lose von Gerät 2 aufwärts haben fünf oder sechs Stellen
   $('fussNr').textContent = 'Los ' + nr;
   $('pruef').textContent = los.pruef;
   $('karte').hidden = false;

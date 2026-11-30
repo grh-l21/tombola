@@ -515,7 +515,9 @@
     const vorrat = stand.lose.filter((l) => !l.storno).map((l) => l.nr);
     const hoechste = vorrat.reduce((m, n) => Math.max(m, n), 30);
     while (vorrat.length < 12) vorrat.push(1 + Math.floor(Math.random() * hoechste));
-    zahlFeld.className = 'zieh-zahl ziffern rollt';
+    // Mit mehreren Geräten sind die Losnummern fünf- oder sechsstellig (Gerät 15 zählt ab 150001): Dann wird die Zahl kleiner gesetzt.
+    const lang = String(Math.max(nr, hoechste)).length > 4 ? ' lang' : '';
+    zahlFeld.className = 'zieh-zahl ziffern rollt' + lang;
     clearInterval(ziehRollen);
     ziehRollen = setInterval(() => {
       zahlFeld.textContent = T.nrText(vorrat[Math.floor(Math.random() * vorrat.length)]);
@@ -533,7 +535,7 @@
     ton.tusch();
     const zahlFeld = $('ziehZahl');
     zahlFeld.textContent = T.nrText(Number($('ziehDialog').dataset.nr));
-    zahlFeld.className = 'zieh-zahl ziffern steht';
+    zahlFeld.className = 'zieh-zahl ziffern steht' + (zahlFeld.classList.contains('lang') ? ' lang' : '');
     $('ziehUnter').textContent = 'Herzlichen Glückwunsch!';
     $('ziehAufdecken').hidden = true;
     $('ziehFertig').hidden = false;
