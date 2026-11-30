@@ -327,6 +327,16 @@
   </div>
 </dialog>
 
+<!-- Beigetreten: der eine Moment, in dem ein Verkäufer sieht, dass alles geklappt hat -->
+<dialog id="dabeiDialog" aria-labelledby="dabeiTitel">
+  <form method="dialog" class="frage dabei">
+    <svg class="haken" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M19 33l9 9 17-19"/></svg>
+    <div class="block" id="dabeiTitel">Du bist dabei</div>
+    <p id="dabeiText"></p>
+    <div class="zeile"><button class="knopf rot" id="dabeiOk">Los geht’s</button></div>
+  </form>
+</dialog>
+
 <!-- Warten auf die gemeinsame Liste: erscheint nur, wenn eine Anfrage länger als einen Augenblick braucht -->
 <dialog id="warteDialog" aria-labelledby="warteText">
   <div class="frage warte" role="status">

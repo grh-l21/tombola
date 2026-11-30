@@ -136,13 +136,13 @@
   // ---------- Warten ----------
   // Braucht eine Anfrage an die gemeinsame Liste länger als einen Augenblick, sagt ein Fenster, worauf gewartet wird –
   // sonst sähe es aus, als wäre der Tipper nicht angekommen. Solange es offen ist, lässt sich nichts doppelt antippen.
-  // Geht es schnell (unter einer guten halben Sekunde), erscheint gar nichts.
+  // Geht es schnell (unter 0,4 Sekunden), erscheint gar nichts – länger soll ein Tipper aber nie ohne Antwort bleiben.
   async function warten(text, versprechen) {
     const d = $('warteDialog');
     const spaeter = setTimeout(() => {
       $('warteText').textContent = text;
       if (!d.open) d.showModal();
-    }, 600);
+    }, 400);
     try {
       return await versprechen;
     } finally {
@@ -962,8 +962,11 @@
       zeilen.push('Achtung: gerade keine Verbindung zur gemeinsamen Liste – ein anderes Gerät könnte dafür schon ausgegeben haben.');
     }
     feld.replaceChildren(...zeilen.map((z) => el('p', '', z)));
-    feld.className = 'ergebnis-zeile ' + (gut ? 'gut' : 'schlecht');
+    // Jedes neue Urteil meldet sich: „Gültig“ geht kurz auf, „Nicht hergeben“ rüttelt (stil.css). Dafür beginnt die Bewegung neu.
+    feld.className = 'ergebnis-zeile';
     feld.hidden = false;
+    void feld.offsetWidth;
+    feld.className = 'ergebnis-zeile neu ' + (gut ? 'gut' : 'schlecht');
     $('pruefAus').hidden = !getraenkOffen;
     $('pruefGew').hidden = !gewinnOffen;
   }
@@ -1240,9 +1243,11 @@
     });
   }
 
-  function passwortFragen(text) {
+  // falsch = true: Das eben eingegebene Passwort hat nicht gestimmt – das Fenster rüttelt kurz.
+  function passwortFragen(text, falsch) {
     return new Promise((fertig) => {
       const d = $('passwortDialog');
+      d.classList.toggle('ruetteln', !!falsch);
       $('passwortText').textContent = text;
       $('passwortFeld').value = '';
       d.returnValue = 'nein';
@@ -1345,7 +1350,7 @@
         if (neu && e.kurz === 'anlegen') {
           anlegen = await passwortFragen(anlegen === undefined
             ? 'Eine neue gemeinsame Liste darf nur der Verein anlegen. Bitte das Anlege-Passwort eingeben.'
-            : 'Das Passwort stimmt nicht. Bitte noch einmal eingeben.');
+            : 'Das Passwort stimmt nicht. Bitte noch einmal eingeben.', anlegen !== undefined);
           if (anlegen === null) return;
           continue;
         }
@@ -1369,7 +1374,16 @@
     abgleichFehler = null;
     zeichnen();
     await abgleichen();
-    if (neu) teamZeigen();
+    if (neu) teamZeigen(); else dabeiZeigen();
+  }
+
+  // Beigetreten: Einmal deutlich sagen, dass es geklappt hat – vorher sieht ein Verkäufer nur, dass die Startseite weg ist.
+  function dabeiZeigen() {
+    if (!sync) return;
+    $('dabeiText').textContent = 'Dieses Gerät ist jetzt Gerät ' + sync.geraet + (sync.name ? ' („' + sync.name + '“)' : '')
+      + ' der gemeinsamen Liste. Jedes Los, das du verkaufst, wird dort gespeichert.';
+    $('dabeiDialog').showModal();
+    $('dabeiOk').focus();
   }
 
   $('listeAnlegen').addEventListener('click', () => beitreten(T.teamCode(rand01), true));
@@ -1522,13 +1536,14 @@
 
   // Fragt das Anlege-Passwort ab und lässt es von der gemeinsamen Liste prüfen. Liefert deren Antwort oder null.
   async function adminPruefen(text) {
+    let falsch = false;
     for (;;) {
-      adminPasswort = await passwortFragen(text);
+      adminPasswort = await passwortFragen(text, falsch);
       if (adminPasswort === null) return null;
       try {
         return await warten('Das Passwort wird geprüft …', adminRuf({ aktion: 'pruefen' }));
       } catch (e) {
-        if (e.kurz === 'anlegen') { text = 'Das Passwort stimmt nicht. Bitte noch einmal eingeben.'; continue; }
+        if (e.kurz === 'anlegen') { text = 'Das Passwort stimmt nicht. Bitte noch einmal eingeben.'; falsch = true; continue; }
         adminPasswort = null;
         await frage(adminFehlerText(e), 'OK');
         return null;

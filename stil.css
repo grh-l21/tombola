@@ -633,6 +633,7 @@ body.los::after {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop { transition: none !important; animation: none !important; }
+  .haken path { stroke-dashoffset: 0; }   /* ohne Bewegung steht der Haken gleich da */
 }
 
 .nur-hier { margin: 0.8rem 0.2rem 0; }
@@ -651,6 +652,22 @@ body.los::after {
 .feld input.code-feld::placeholder { letter-spacing: 0.02em; }
 .code-stand { display: block; min-height: 1.5em; font-weight: 500; color: rgba(29, 42, 92, 0.75); }
 .code-stand.fertig { color: var(--f-tanne); font-weight: 700; }
+/* Beigetreten: Der Haken zeichnet sich einmal, dann steht er. */
+.dabei { text-align: center; }
+.dabei .block { font-size: 1.5em; margin-bottom: 8px; }
+.dabei .zeile { justify-content: center; }
+.haken { display: block; width: 76px; height: 76px; margin: 0 auto 12px; fill: none; stroke: var(--f-tanne); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.haken circle { fill: #E8F3EA; stroke-width: 3; }
+.haken path { stroke-dasharray: 40; stroke-dashoffset: 40; }
+dialog[open] .haken { animation: plopp 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+dialog[open] .haken path { animation: hakenZeichnen 0.18s ease-out 0.22s forwards; }
+@keyframes plopp { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes hakenZeichnen { to { stroke-dashoffset: 0; } }
+/* Deutliche Rückmeldung, wo es darauf ankommt: „Nicht hergeben“ und ein falsches Passwort rütteln kurz, „Gültig“ ploppt leise auf. */
+#pruefen .ergebnis-zeile.schlecht.neu, dialog.ruetteln { animation: ruetteln 0.3s; }
+#pruefen .ergebnis-zeile.gut.neu { animation: aufgehen 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes ruetteln { 0%, 100% { transform: translateX(0); } 15% { transform: translateX(-8px); } 30% { transform: translateX(8px); } 45% { transform: translateX(-6px); } 60% { transform: translateX(6px); } 75% { transform: translateX(-3px); } 90% { transform: translateX(3px); } }
+@keyframes aufgehen { from { transform: scale(0.97); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
 /* Warten auf die gemeinsame Liste */
 .warte { display: flex; align-items: center; gap: 16px; }
 .frage.warte p { margin: 0; }
