@@ -450,11 +450,13 @@
     };
   }
 
-  // Wer sieht was? Ein Gerät, das allein verkauft oder die gemeinsame Liste angelegt hat (Gerät 1), sieht alles.
+  // Wer sieht was? Das Gerät, das die gemeinsame Liste angelegt hat (Gerät 1), sieht alles.
   // Jedes weitere Gerät sieht nur Verkauf und Prüfen – außer es wurde mit dem Anlege-Passwort freigeschaltet.
+  // Ein Gerät ohne gemeinsame Liste zeigt nur die Startseite ("Link öffnen oder Team-Code eintippen"),
+  // bis jemand dort "Tombola einrichten" wählt (eingerichtet = true); dann sieht es alles und kann die Liste anlegen.
   // Das räumt die App für die Verkäufer auf; geschützt ist damit nichts, das macht die gemeinsame Liste selbst.
-  function rolle(sync) {
-    if (!sync) return 'admin';
+  function rolle(sync, eingerichtet) {
+    if (!sync) return eingerichtet === true ? 'admin' : 'start';
     return sync.geraet === 1 || sync.admin === true ? 'admin' : 'verkauf';
   }
   function adminSetzen(sync, an) {

@@ -11,6 +11,7 @@
   const LS_CONFIG = 'tombola.config.v1';
   const LS_STAND = 'tombola.stand.v1';
   const LS_SYNC = 'tombola.sync.v1';
+  const LS_ADMIN = 'tombola.admin.v1';
 
   const $ = (id) => document.getElementById(id);
   const el = (tag, klasse, text) => {
@@ -75,6 +76,14 @@
     return s;
   }
   let sync = syncLesen();
+  // Merker "eingerichtet": An diesem Gerät hat jemand "Tombola einrichten" gewählt (oder es hat schon allein verkauft).
+  // Ohne ihn und ohne gemeinsame Liste zeigt das Gerät nur die Startseite.
+  let eingerichtet = lesen(LS_ADMIN) === true;
+  function eingerichtetSetzen(an) {
+    eingerichtet = an;
+    if (an) { schreiben(LS_ADMIN, true); return; }
+    try { localStorage.removeItem(LS_ADMIN); kaputt.delete(LS_ADMIN); } catch (e) { /* privater Modus */ }
+  }
   // Lose und Merkzettel gehören zusammen: Der Merkzettel sagt, was die gemeinsame Liste schon geliefert hat.
   // Lässt sich die Liste nicht speichern, bleibt auch der alte Merkzettel im Gerät stehen – sonst würden nach einem
   // Neustart Lose der anderen Geräte fehlen, ohne dass die App sie noch einmal holt.
@@ -104,6 +113,7 @@
       if (c) config = T.configPruefen(c);
     }
     if (!kaputt.has(LS_SYNC) && !kaputt.has(LS_STAND)) sync = syncLesen();
+    if (!kaputt.has(LS_ADMIN)) eingerichtet = lesen(LS_ADMIN) === true;
   }
   // Hinter einem offenen Los wird nicht neu gezeichnet – die Listen würden das Ergebnis verraten.
   const losOffen = () => $('losDialog').open || $('paketDialog').open;
@@ -112,7 +122,7 @@
     if (!losOffen()) zeichnen();
   }
   window.addEventListener('storage', (e) => {
-    if (e.key === null || e.key === LS_STAND || e.key === LS_CONFIG || e.key === LS_SYNC) auffrischen();
+    if (e.key === null || e.key === LS_STAND || e.key === LS_CONFIG || e.key === LS_SYNC || e.key === LS_ADMIN) auffrischen();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { auffrischen(); abgleichen(); } });
   window.addEventListener('pageshow', (e) => { if (e.persisted) auffrischen(); });
@@ -179,14 +189,22 @@
 
   // Admin oder Verkäufer: Ein Gerät, das einer gemeinsamen Liste nur beigetreten ist, sieht Verkauf, Prüfen und "Mein Gerät".
   // Alles andere (Ziehung, Preis, Quote, Adressen, Löschen für alle) bleibt beim Admin. Was dazugehört, trägt die Klasse "nur-admin".
-  const verkaeufer = () => T.rolle(sync) === 'verkauf';
+  // Ein Gerät ohne gemeinsame Liste zeigt nur die Startseite, bis dort jemand "Tombola einrichten" wählt.
+  // Gibt es gar keine gemeinsame Liste zum Beitreten, wäre die Startseite eine Sackgasse – dann sieht das Gerät alles.
+  const rolle = () => T.rolle(sync, eingerichtet || !ABLAGE);
+  const verkaeufer = () => rolle() === 'verkauf';
   const einstName = () => (verkaeufer() ? '„Mein Gerät“' : 'Einstellungen');
   function ansichtAnwenden() {
-    const v = verkaeufer();
+    // Ein Gerät, das schon für sich allein verkauft hat, gilt als eingerichtet – seine Lose bleiben sichtbar.
+    if (!sync && !eingerichtet && stand.lose.length) eingerichtetSetzen(true);
+    const r = rolle();
+    const v = r === 'verkauf';
     document.body.classList.toggle('verkaeufer', v);
+    document.body.classList.toggle('start', r === 'start');
     $('reiter-einstellungen').textContent = v ? 'Mein Gerät' : 'Einstellungen';
     // Steht das Gerät gerade auf der Ziehung (eben erst beigetreten), geht es zurück zum Verkauf.
-    if (v && !$('ziehung').hidden) zeige('verkauf');
+    // Auch von der Startseite aus beginnt ein Gerät nach dem Beitreten beim Verkauf.
+    if ((v && !$('ziehung').hidden) || (r === 'start' && $('verkauf').hidden)) zeige('verkauf');
   }
 
   // Mit den Pfeiltasten von Reiter zu Reiter, wie bei Reitern üblich.
@@ -1062,6 +1080,7 @@
     sync = null;
     standSpeichern();
     syncSpeichern();
+    eingerichtetSetzen(false);   // wieder wie neu: Das Gerät zeigt die Startseite
     abgleichFehler = null;
     $('listenMeldung').hidden = true;
     zeichnen();
@@ -1324,6 +1343,7 @@
     if (!neu) stand = T.leererStand();
     sync = T.abgleichNeu(code, beitritt, stand, neu);
     standUndSyncSpeichern();
+    if (neu) eingerichtetSetzen(true);   // verlässt es die Liste später, sieht es weiter alles
     abgleichFehler = null;
     zeichnen();
     await abgleichen();
@@ -1331,15 +1351,27 @@
   }
 
   $('listeAnlegen').addEventListener('click', () => beitreten(T.teamCode(rand01), true));
-  $('listeBeitreten').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const code = T.codeLesen($('fTeamCode').value);
+  // Team-Code eintippen: auf der Startseite und (am eingerichteten Gerät) in den Einstellungen.
+  async function codeBeitreten(feld) {
+    const code = T.codeLesen(feld.value);
     if (!code) {
       await frage('Der Team-Code hat 16 Zeichen. Bitte noch einmal vom anderen Gerät abschreiben oder dort den QR-Code scannen.', 'OK');
       return;
     }
-    $('fTeamCode').value = '';
+    feld.value = '';
     beitreten(code, false);
+  }
+  $('listeBeitreten').addEventListener('submit', (e) => { e.preventDefault(); codeBeitreten($('fTeamCode')); });
+  $('startBeitreten').addEventListener('submit', (e) => { e.preventDefault(); codeBeitreten($('startCode')); });
+
+  // Startseite: Wer die Tombola leitet, richtet das Gerät ein und sieht dann alles – auch "Mit mehreren Geräten verkaufen".
+  $('einrichten').addEventListener('click', async () => {
+    const text = 'Nur für die Person, die die Tombola leitet. Wer Lose verkauft, öffnet stattdessen den Link vom Verein – '
+      + 'sonst kommen die Lose nicht in die gemeinsame Liste. Dieses Gerät einrichten?';
+    if (!await frage(text, 'Einrichten')) return;
+    nachladen();
+    eingerichtetSetzen(true);
+    zeige('einstellungen');
   });
 
   $('listeVerlassen').addEventListener('click', async () => {

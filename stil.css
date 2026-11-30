@@ -40,6 +40,8 @@ button, input { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 /* Verkäufer-Ansicht: Geräte, die einer gemeinsamen Liste nur beigetreten sind, sehen Verkauf, Prüfen und "Mein Gerät". */
 .verkaeufer .nur-admin, body:not(.verkaeufer) .nur-verkauf { display: none !important; }
+/* Startseite: ein Gerät ohne gemeinsame Liste, das nicht eingerichtet wurde, zeigt weder Reiter noch Verkauf. */
+.start .reiter, .start main > section:not(#start), body:not(.start) #start { display: none !important; }
 
 .block { font-family: "Besley", Georgia, serif; font-weight: 800; line-height: 1.05; }
 .schwung { font-family: "Playball", Georgia, serif; font-weight: 400; }

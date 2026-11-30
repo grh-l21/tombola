@@ -51,6 +51,24 @@
 </div>
 
 <main>
+  <!-- ==================================================== Startseite -->
+  <!-- Ein Gerät, das an keiner gemeinsamen Liste hängt und nicht eingerichtet wurde, zeigt nur das hier (Klasse "start" am body). -->
+  <section id="start" aria-labelledby="startTitel">
+    <h2 id="startTitel">Willkommen</h2>
+    <p class="text"><b>Du verkaufst Lose?</b> Dann öffne den Link, den dir der Verein geschickt hat. Hast du stattdessen einen Team-Code bekommen, tippe ihn hier ein:</p>
+    <form class="zeile" id="startBeitreten">
+      <label class="feld">Team-Code
+        <input class="breit" id="startCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+      </label>
+      <button class="knopf rot" type="submit">Beitreten</button>
+    </form>
+    <p class="text matt">Verkaufen kannst du gleich nach dem Beitreten. So kommt jedes Los in die gemeinsame Liste des Vereins.</p>
+
+    <h2>Tombola einrichten</h2>
+    <p class="text">Nur für die Person, die die Tombola leitet.</p>
+    <div class="zeile"><button class="knopf leise" id="einrichten">Tombola einrichten (Admin)</button></div>
+  </section>
+
   <!-- ======================================================= Verkauf -->
   <section id="verkauf" role="tabpanel" aria-labelledby="reiter-verkauf">
     <button class="verkauf-knopf" id="verkaufen">
@@ -264,7 +282,7 @@
     <p class="text">Mit der Kamera des neuen Geräts scannen. Es öffnet die VTR Lose-App und fragt, ob es beitreten soll.</p>
     <div class="qr" id="teamQr"></div>
     <div class="link-zeile" id="teamAdresse"></div>
-    <p class="text">Oder dort unter Einstellungen diesen Team-Code eintippen:</p>
+    <p class="text">Oder dort auf der Startseite diesen Team-Code eintippen:</p>
     <div class="team-code ziffern" id="teamCodeText"></div>
     <form class="team-senden" id="teamSenden">
       <p class="text">Oder dem Verkäufer einen Link schicken:</p>
