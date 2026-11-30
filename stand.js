@@ -248,6 +248,15 @@
     $('dCode').textContent = 'Prüfcode ' + los.pruef;
     // Nach dem Ausschenken vermerken – dann fällt auf, wenn dasselbe Los später noch einmal gezeigt wird.
     $('dAus').hidden = !(bekannt && !los.aus && !los.storno);
+    // Am Handy steht die Knopfzeile fest am unteren Rand des Fensters. Das aufgedeckte Ergebnis rückt so weit herauf,
+    // dass es ganz über den Knöpfen zu sehen ist – der QR-Code darf dafür nach oben wegrutschen.
+    requestAnimationFrame(() => {
+      const fenster = $('losDialog');
+      const leiste = $('dFertig').parentElement;
+      const fest = getComputedStyle(leiste).position === 'sticky' ? leiste.getBoundingClientRect().height : 0;
+      const verdeckt = feld.getBoundingClientRect().bottom - (fenster.getBoundingClientRect().bottom - fest) + 6;
+      if (verdeckt > 0) fenster.scrollTop += verdeckt;
+    });
   });
 
   // Vermerkt die Ausgabe auf diesem Gerät und schickt sie an die gemeinsame Liste. Gibt das Los zurück.

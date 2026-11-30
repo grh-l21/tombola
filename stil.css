@@ -143,7 +143,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .verkauf-knopf::before { content: ""; position: absolute; top: 14px; right: 34px; bottom: 14px; left: 34px; border: 3px dashed rgba(251, 243, 220, 0.5); border-radius: 14px; pointer-events: none; }
 .verkauf-knopf:active { transform: scale(0.99); filter: brightness(0.9); }
 .verkauf-knopf:focus-visible { outline: 4px solid var(--f-gold-hell); outline-offset: -10px; }
-.verkauf-knopf .block { font-size: clamp(34px, 9.2vw, 96px); }
+/* Die Schrift bleibt auch bei 320 und 360 Punkten Breite innerhalb des gestrichelten Rahmens. */
+.verkauf-knopf .block { font-size: clamp(26px, 8.6vw, 96px); }
 .verkauf-knopf .preis { font-family: "Playball", Georgia, serif; font-size: clamp(24px, 3.6vw, 38px); line-height: 1; color: var(--f-gold-hell); }
 
 .zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 14px; margin-top: 28px; }
@@ -344,7 +345,6 @@ body.los::after {
 @supports not (aspect-ratio: 1 / 1) {
   .rubbelfeld::before { content: ""; display: block; padding-top: 100%; }
   .ergebnis[data-art="getraenk"] .pille { width: 46%; }
-  .dazu .pille { width: 18px; }
   .ergebnis[data-stufe="gross"]::before, .ergebnis[data-stufe="haupt"]::before { height: 0; padding-top: 160%; }
   .qr { height: auto; }
 }
@@ -374,7 +374,7 @@ body.los::after {
 .ergebnis[data-art="getraenk"] .tasse { padding: 12px 18px 12px 12px; background: linear-gradient(180deg, #C4222A, var(--f-rot-tief)); }
 .ergebnis[data-art="getraenk"] .flasche { padding: 10px 10px 10px 16px; background: linear-gradient(180deg, #22843F, var(--f-tanne-tief)); }
 .ergebnis[data-art="getraenk"] .pille { display: block; height: 100%; aspect-ratio: 1 / 2.6; padding: 10px 7px 7px; border-radius: 999px 999px 14px 14px; background: #F8F3E7; transform-origin: 50% 85%; }
-.ergebnis[data-art="getraenk"] .pille img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.ergebnis[data-art="getraenk"] .pille img { display: block; width: 100%; height: 100%; min-width: 0; object-fit: contain; mix-blend-mode: multiply; }
 .ergebnis[data-art="getraenk"] .oder {
   position: absolute; left: 50%; top: 50%; z-index: 1; transform: translate(-50%, -50%);
   display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
@@ -394,12 +394,14 @@ body.los::after {
 }
 .dazu[hidden] { display: none; }
 .dazu::before { content: ""; position: absolute; left: 12px; right: 12px; top: 0; border-top: 3px dashed rgba(251, 243, 220, 0.7); }
-.dazu .bilder { flex: none; display: flex; align-items: flex-end; gap: 6px; height: 46px; }
-.dazu .tasse { display: block; width: 42px; height: 44px; }
+/* Alle Maße hier sind fest. Mit „so breit wie der Inhalt“ rechnete das iPhone die volle Breite des Flaschenbilds ein
+   (222 Punkte statt 18) und drückte den Text an den rechten Rand. */
+.dazu .bilder { flex: none; display: flex; align-items: flex-end; gap: 6px; width: 66px; height: 46px; }
+.dazu .tasse { flex: none; display: block; width: 42px; height: 44px; }
 .dazu .tasse svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.dazu .pille { display: block; height: 46px; aspect-ratio: 1 / 2.6; padding: 4px 3px 3px; border-radius: 999px 999px 6px 6px; background: #F8F3E7; }
-.dazu .pille img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
-.dazu .worte { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.25; }
+.dazu .pille { flex: none; display: block; width: 18px; height: 46px; padding: 4px 3px 3px; border-radius: 999px 999px 6px 6px; background: #F8F3E7; }
+.dazu .pille img { display: block; width: 12px; height: 39px; object-fit: contain; mix-blend-mode: multiply; }
+.dazu .worte { flex: 1 1 0; display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.25; }
 .dazu .worte b { font-weight: 800; font-size: 1.12em; color: var(--f-gold-hell); }
 .dazu .worte span { font-weight: 600; font-size: 0.88em; }
 .karte.mit-dazu .rubbelfeld { margin-bottom: 0; border-radius: 16px 16px 0 0; }

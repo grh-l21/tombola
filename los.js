@@ -723,19 +723,29 @@
     c.globalCompositeOperation = 'destination-out';
     const kruemel = kruemelMaschine(w / 311);
     let gesummt = 0;
-    // Setzt einen Tupfer. Wo noch Folie liegt, fliegen dabei Krümel weg.
-    const tupfen = (x, y, rx, ry) => {
+    const folieBei = (x, y) => {
       const px = Math.round(x * dpr);
       const py = Math.round(y * dpr);
-      const folieDa = px >= 0 && py >= 0 && px < canvas.width && py < canvas.height
-        ? c.getImageData(px, py, 1, 1).data[3] / 255
-        : 0;
+      return px >= 0 && py >= 0 && px < canvas.width && py < canvas.height ? c.getImageData(px, py, 1, 1).data[3] / 255 : 0;
+    };
+    // Setzt einen Tupfer. Wo dabei Folie weggeht, fliegen Krümel weg.
+    // Geprüft wird vorn an der Kratzkante (beim Antippen in der Mitte): Unter dem Finger selbst hat der Tupfer davor
+    // die Folie schon weggenommen – dort gäbe es nie Krümel.
+    const tupfen = (x, y, rx, ry) => {
+      const vx = x + rx * radius * 0.9;
+      const vy = y + ry * radius * 0.9;
+      const folieDa = folieBei(vx, vy);
       c.drawImage(tupfer, x - radius, y - radius, radius * 2, radius * 2);
-      if (folieDa < 0.08) return;
+      if (folieDa < 0.5) return;
       const r = amSchirm(canvas);
       const m = r.width / w || 1;
-      if (Math.random() < folieDa) kruemel(r.left + x * m, r.top + y * m, rx, ry);
-      if (Math.random() < folieDa * 0.6) kruemel(r.left + x * m, r.top + y * m, rx, ry);
+      // Die Krümel lösen sich über die ganze Breite der Kratzspur.
+      const krume = () => {
+        const quer = (Math.random() * 2 - 1) * radius * 0.8;
+        kruemel(r.left + (vx - ry * quer) * m, r.top + (vy + rx * quer) * m, rx, ry);
+      };
+      if (Math.random() < 0.55) krume();
+      if (Math.random() < 0.3) krume();
       // Ein feines Kribbeln unter dem Finger, wo das Handy es kann (Android).
       const jetzt = Date.now();
       if (navigator.vibrate && !ruhig && jetzt - gesummt > 90) {
