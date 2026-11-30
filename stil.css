@@ -399,6 +399,8 @@ body.los::after {
 .ergebnis .dach { font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.8em; }
 .ergebnis .gross { font-size: 34px; font-size: clamp(30px, 10vw, 44px); color: var(--f-gold-hell); text-wrap: balance; hyphens: auto; overflow-wrap: break-word; }
 .ergebnis .gross.lang { font-size: 22px; font-size: clamp(19px, 6.2vw, 27px); }
+/* Sehr lange Preisnamen (Hotelgutschein mit Zusatz): noch etwas kleiner und ohne zerrissene Wörter. */
+.ergebnis .gross.sehr-lang { font-size: 19px; font-size: clamp(16px, 5.2vw, 22px); hyphens: manual; }
 .ergebnis .klein { font-weight: 600; font-size: 0.95em; }
 
 /* Getränke-Los: ein Bild mit beiden Getränken – links das Häferl Glühwein auf Rot, rechts die Flasche Schnaitl auf Grün. */

@@ -536,6 +536,7 @@
     $('dach').textContent = i.dach;
     $('gross').textContent = i.gross;
     $('gross').classList.toggle('lang', i.gross.length > 14);
+    $('gross').classList.toggle('sehr-lang', i.gross.length > 45);
     $('klein').textContent = i.klein || '';
     $('klein').hidden = !i.klein;
     const details = $('details');

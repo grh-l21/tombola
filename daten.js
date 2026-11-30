@@ -21,14 +21,15 @@
     // Leer = jedes Gerät verkauft nur für sich.
     ablage: 'https://tombola-ablage.tombola-ablage.workers.dev',
     preise: [
-      { id: 'ski',    name: 'Fischer Ski',                 ziehungen: 1 },
-      { id: 'reifen', name: 'Reifen von RWA',              ziehungen: 1 },
-      { id: 'gastro', name: 'Gastrogutschein',             ziehungen: 3 },
-      { id: 'vip',    name: '2 VIP-Karten Blau-Weiß Linz', ziehungen: 1 },
-      { id: 'stella', name: '2 Karten für Pavlo Stella',   ziehungen: 1 },
-      { id: 'earbuds',  name: 'Skullcandy Earbuds',              ziehungen: 15 },
-      { id: 'autocare', name: 'Mercedes Pappas Auto-Care Paket', ziehungen: 1 },
-      { id: 'hotel',    name: 'Hotelgutschein',                  ziehungen: 1 }
+      { id: 'hotel',    name: 'Hotelgutschein – 2 Übernachtungen (kontor Boutiquehotel – Tirol)', ziehungen: 1 },
+      { id: 'ski',      name: 'Fischer Ski – The Curv GT 76',            ziehungen: 1 },
+      { id: 'reifen',   name: '400 € Reifengutschein von RWA',           ziehungen: 1 },
+      { id: 'gastro',   name: 'Gastrogutschein',                         ziehungen: 3 },
+      { id: 'vip',      name: '2 VIP-Karten Heimspiel Blau-Weiß Linz',   ziehungen: 1 },
+      { id: 'stella',   name: '2 Karten für Pavlo Stella in Linz',       ziehungen: 1 },
+      { id: 'earbuds',  name: 'Skullcandy Earbuds',                      ziehungen: 16 },
+      { id: 'autocare', name: 'Mercedes Pappas Auto-Care Paket',         ziehungen: 1 },
+      { id: 'scooter',  name: '2 Karten Scooter – Schloss Neuwartenburg', ziehungen: 1 }
     ]
   };
   // Die Tombola ist umgezogen. Wer noch die frühere Adresse öffnet (github.io), wird zur neuen geschickt –
