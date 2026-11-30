@@ -700,22 +700,22 @@
     c.font = '600 ' + w * 0.052 + 'px "Besley", Georgia, serif';
     c.fillText('mit dem Finger freilegen', w / 2, h * 0.46 + gr * 0.74);
 
-    // Ab hier nimmt jedes Darüberfahren nur einen Teil der Folie weg: Sie wird nach und nach durchsichtiger,
-    // und man muss ein paar Mal rubbeln, bis das Ergebnis frei liegt.
-    // Der Finger setzt in festen Abständen weiche Tupfer. So zählt der Weg des Fingers –
+    // Ab hier wird gekratzt wie bei einem echten Rubbellos: Wo der Finger fährt, ist die Folie sofort ganz weg –
+    // nichts scheint vorher durch. Die Spur ist schmal, man muss also ein bisschen kratzen, bis das Ergebnis frei liegt.
+    // Der Finger setzt in festen Abständen runde Tupfer. So zählt der Weg des Fingers –
     // nicht, wie oft das Handy die Bewegung meldet.
-    const STAERKE = 0.085;             // so viel nimmt ein Tupfer in seiner Mitte weg (einmal darüberfahren: etwa 40 %)
-    const FREI_AB = 90;                // unter dieser Deckkraft (von 255) gilt eine Stelle als freigerubbelt – etwa nach dreimal
-    const ANTEIL = 0.33;               // so viel der Fläche muss frei sein, dann wird aufgedeckt
-    const radius = w * 0.15;
+    const FREI_AB = 128;               // unter dieser Deckkraft (von 255) gilt eine Stelle als freigekratzt
+    const ANTEIL = 0.8;                // so viel der Fläche muss frei sein, dann wird aufgedeckt
+    const radius = w * 0.08;           // halbe Breite der Kratzspur: ein Strich nimmt rund ein Sechstel der Feldbreite
     const abstand = radius * 0.25;
     const tupfer = document.createElement('canvas');
     tupfer.width = tupfer.height = Math.ceil(radius * 2 * dpr);
     const tc = tupfer.getContext('2d');
     const mitte = tupfer.width / 2;
     const verlauf = tc.createRadialGradient(mitte, mitte, 0, mitte, mitte, mitte);
-    verlauf.addColorStop(0, 'rgba(0, 0, 0, ' + STAERKE + ')');
-    verlauf.addColorStop(0.5, 'rgba(0, 0, 0, ' + STAERKE + ')');
+    // Deckend bis knapp an den Rand, dort nur so weich, dass die Kante nicht pixelig wirkt.
+    verlauf.addColorStop(0, 'rgba(0, 0, 0, 1)');
+    verlauf.addColorStop(0.9, 'rgba(0, 0, 0, 1)');
     verlauf.addColorStop(1, 'rgba(0, 0, 0, 0)');
     tc.fillStyle = verlauf;
     tc.fillRect(0, 0, tupfer.width, tupfer.height);
@@ -723,7 +723,7 @@
     c.globalCompositeOperation = 'destination-out';
     const kruemel = kruemelMaschine(w / 311);
     let gesummt = 0;
-    // Setzt einen Tupfer. Wo noch Folie liegt, fliegen dabei Krümel weg – je dünner die Folie, desto weniger.
+    // Setzt einen Tupfer. Wo noch Folie liegt, fliegen dabei Krümel weg.
     const tupfen = (x, y, rx, ry) => {
       const px = Math.round(x * dpr);
       const py = Math.round(y * dpr);
