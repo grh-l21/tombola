@@ -2,7 +2,7 @@
 (function () {
   // Die Stand-App läuft nie eingebettet in einer fremden Seite – dort könnte jemand Tipper auf ihre Knöpfe lenken.
   if (window.top !== window.self) {
-    document.body.textContent = 'Die Stand-App lässt sich nicht in andere Seiten einbetten. Bitte direkt öffnen.';
+    document.body.textContent = 'Die VTR Lose-App lässt sich nicht in andere Seiten einbetten. Bitte direkt öffnen.';
     return;
   }
   const T = window.Tombola;
@@ -1227,7 +1227,7 @@
     const name = T.nameSauber($('teamName').value);
     const link = T.teamLink(DATEN.adresse, location.href, sync.code, name);
     const fuer = name ? ' für „' + name + '“' : '';
-    const text = (name ? 'Hallo ' + name + ', mit' : 'Mit') + ' diesem Link kommst du in die Verkaufs-App der Glühwein-Tombola. Bitte nicht weitergeben.\n' + link;
+    const text = (name ? 'Hallo ' + name + ', mit' : 'Mit') + ' diesem Link kommst du in die VTR Lose-App der Glühwein-Tombola. Bitte nicht weitergeben.\n' + link;
     const fertig = (meldung, linkZeigen) => {
       $('teamSendenText').textContent = meldung;
       $('teamLinkFeld').hidden = !linkZeigen;
