@@ -133,6 +133,25 @@
     return b[0] / 4294967296;
   }
 
+  // ---------- Warten ----------
+  // Braucht eine Anfrage an die gemeinsame Liste länger als einen Augenblick, sagt ein Fenster, worauf gewartet wird –
+  // sonst sähe es aus, als wäre der Tipper nicht angekommen. Solange es offen ist, lässt sich nichts doppelt antippen.
+  // Geht es schnell (unter einer guten halben Sekunde), erscheint gar nichts.
+  async function warten(text, versprechen) {
+    const d = $('warteDialog');
+    const spaeter = setTimeout(() => {
+      $('warteText').textContent = text;
+      if (!d.open) d.showModal();
+    }, 600);
+    try {
+      return await versprechen;
+    } finally {
+      clearTimeout(spaeter);
+      if (d.open) d.close();
+    }
+  }
+  $('warteDialog').addEventListener('cancel', (e) => e.preventDefault());   // "Esc" bricht die Anfrage nicht ab
+
   // ---------- Rückfrage ----------
   function frage(text, ja) {
     return new Promise((fertig) => {
@@ -752,7 +771,7 @@
   // Mit gemeinsamer Liste wird nur gezogen, wenn dieses Gerät gerade alle Lose der anderen geholt hat.
   async function vorZiehung() {
     if (!sync) return true;
-    if (await abgleichen()) return true;
+    if (await warten('Die Lose aller Geräte werden geholt …', abgleichen())) return true;
     await frage('Für die Ziehung braucht dieses Gerät Verbindung zur gemeinsamen Liste – sonst könnten Lose anderer Geräte fehlen. Bitte Empfang prüfen und noch einmal versuchen.', 'OK');
     return false;
   }
@@ -1064,7 +1083,7 @@
 
   // Nur dieses Gerät wieder leer machen – auch wenn es die gemeinsame Liste nicht mehr gibt oder das Gerät entfernt wurde.
   $('geraetZurueck').addEventListener('click', async () => {
-    if (sync) await abgleichen();   // was noch wartet, soll vorher möglichst in die gemeinsame Liste
+    if (sync) await warten('Offene Lose werden noch abgegeben …', abgleichen());   // was noch wartet, soll vorher möglichst in die gemeinsame Liste
     nachladen();
     const n = stand.lose.length;
     // Verloren geht, was nur hier liegt: ohne gemeinsame Liste alle Lose, sonst die noch nicht abgegebenen.
@@ -1195,9 +1214,11 @@
     } else if (abgleichFehler === 'unbekannt' || abgleichFehler === 'geraet') {
       text = 'Die gemeinsame Liste kennt dieses Gerät nicht – vielleicht wurde sie gelöscht. Bitte unter ' + einstName() + ' auf „Dieses Gerät zurücksetzen“ tippen und danach neu beitreten oder eine neue Liste anlegen.';
     } else if (abgleichFehler) {
-      text = 'Keine Verbindung zur gemeinsamen Liste (' + zuletzt + '). '
-        + (wartend ? zahl(wartend) + (wartend === 1 ? ' Los wartet' : ' Lose warten') + ' auf diesem Gerät und ' + (wartend === 1 ? 'wird' : 'werden') + ' nachgeliefert. ' : '')
-        + 'Verkaufen geht weiter.';
+      // Bewusst kurz: Der Hinweis soll so hoch bleiben wie im Normalfall (zwei Zeilen am Handy) –
+      // sonst springt der Verkaufsknopf darunter weg, sobald die Verbindung abreißt oder wiederkommt.
+      text = 'Keine Verbindung – Verkaufen geht weiter. '
+        + (wartend ? zahl(wartend) + (wartend === 1 ? ' Los wird' : ' Lose werden') + ' nachgeliefert.'
+          : zuletzt.charAt(0).toUpperCase() + zuletzt.slice(1) + '.');
     } else {
       warn = false;
       text = 'Gemeinsame Liste · Gerät ' + sync.geraet + ' · ' + zuletzt;
@@ -1317,7 +1338,8 @@
     let anlegen;   // das Anlege-Passwort; gefragt wird erst, wenn die gemeinsame Liste eines verlangt
     for (;;) {
       try {
-        beitritt = await ruf('/v1/beitreten', { code, neu, name, nummern: T.NUMMERN, will: 'schluessel', ...(anlegen === undefined ? {} : { anlegen }) });
+        beitritt = await warten(neu ? 'Die gemeinsame Liste wird angelegt …' : 'Dieses Gerät tritt der gemeinsamen Liste bei …',
+          ruf('/v1/beitreten', { code, neu, name, nummern: T.NUMMERN, will: 'schluessel', ...(anlegen === undefined ? {} : { anlegen }) }));
         break;
       } catch (e) {
         if (neu && e.kurz === 'anlegen') {
@@ -1359,8 +1381,29 @@
       return;
     }
     feld.value = '';
+    codeFelder.forEach((zeigen) => zeigen());
     beitreten(code, false);
   }
+  // Beim Eintippen ordnet sich der Code von selbst in Vierergruppen; darunter steht, wie viele Zeichen noch fehlen.
+  function codeFeld(feld, stand) {
+    // Während die Bildschirmtastatur noch an einem Zeichen "komponiert", bleibt der Text unberührt –
+    // sonst verdoppeln manche Android-Tastaturen Buchstaben. Geordnet wird, sobald sie fertig ist.
+    const zeigen = (e) => {
+      const r = T.codeTippen(feld.value, feld.selectionStart === null ? undefined : feld.selectionStart);
+      if (feld.value !== r.text && !(e && e.isComposing)) {
+        feld.value = r.text;
+        if (document.activeElement === feld) feld.setSelectionRange(r.stelle, r.stelle);
+      }
+      stand.classList.toggle('fertig', r.gueltig);
+      stand.textContent = r.fehlen === 16 ? '' : r.gueltig ? '✓ 16 Zeichen – vollständig'
+        : r.fehlen ? 'Noch ' + r.fehlen + ' Zeichen' : 'Im Code gibt es kein I, O, 0 oder 1.';
+    };
+    feld.addEventListener('input', zeigen);
+    feld.addEventListener('compositionend', () => zeigen());
+    feld.addEventListener('change', () => zeigen());
+    return zeigen;
+  }
+  const codeFelder = [codeFeld($('fTeamCode'), $('fTeamCodeStand')), codeFeld($('startCode'), $('startCodeStand'))];
   $('listeBeitreten').addEventListener('submit', (e) => { e.preventDefault(); codeBeitreten($('fTeamCode')); });
   $('startBeitreten').addEventListener('submit', (e) => { e.preventDefault(); codeBeitreten($('startCode')); });
 
@@ -1375,7 +1418,7 @@
   });
 
   $('listeVerlassen').addEventListener('click', async () => {
-    await abgleichen();
+    await warten('Offene Lose werden noch abgegeben …', abgleichen());
     nachladen();
     if (!sync) return;
     const wartend = sync.offen.lose.length;
@@ -1394,7 +1437,7 @@
     if (!await frage(text, 'Für alle löschen')) return;
     try {
       const { will, ...wer } = T.abgleichWer(sync);
-      const r = await ruf('/v1/leeren', { ...wer, epoche: sync.epoche });
+      const r = await warten('Die gemeinsame Liste wird geleert …', ruf('/v1/leeren', { ...wer, epoche: sync.epoche }));
       nachladen();
       if (!sync) return;
       T.abgleichGeleert(sync, stand, r.epoche);
@@ -1461,7 +1504,8 @@
     const neuerCode = T.teamCode(rand01);
     let r;
     try {
-      r = await adminRuf(aktion === 'entfernen' ? { aktion, ziel: g.nr, neuerCode } : { aktion: 'code', neuerCode });
+      r = await warten(aktion === 'entfernen' ? 'Das Gerät wird entfernt …' : 'Der Team-Code wird erneuert …',
+        adminRuf(aktion === 'entfernen' ? { aktion, ziel: g.nr, neuerCode } : { aktion: 'code', neuerCode }));
     } catch (e) {
       await frage(adminFehlerText(e), 'OK');
       return;
@@ -1482,7 +1526,7 @@
       adminPasswort = await passwortFragen(text);
       if (adminPasswort === null) return null;
       try {
-        return await adminRuf({ aktion: 'pruefen' });
+        return await warten('Das Passwort wird geprüft …', adminRuf({ aktion: 'pruefen' }));
       } catch (e) {
         if (e.kurz === 'anlegen') { text = 'Das Passwort stimmt nicht. Bitte noch einmal eingeben.'; continue; }
         adminPasswort = null;

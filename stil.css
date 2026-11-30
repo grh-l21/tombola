@@ -639,10 +639,23 @@ body.los::after {
 
 /* ---------- Mehrere Geräte: Zustand der gemeinsamen Liste ---------- */
 .hinweis.status { font-size: 0.86em; padding-top: 8px; padding-bottom: 8px; border-left-color: var(--f-tanne); }
+/* Am Handy immer Platz für zwei Zeilen: So bleibt der Verkaufsknopf darunter stehen, wenn der Text wechselt. */
+.hinweis.status { min-height: calc(3em + 19px); min-height: calc(2lh + 19px); }
+@media (max-width: 345px) { .hinweis.status { min-height: calc(4.5em + 19px); min-height: calc(3lh + 19px); } }   /* sehr schmale Handys: drei Zeilen */
 .hinweis.status.warn { border-left-color: var(--f-rot); }
 .liste .spaet { color: var(--f-rot); font-weight: 700; }
 .liste .geraet { font-weight: 800; flex: 1; }
 .frage .feld { margin-bottom: 18px; }
+/* Team-Code: gleich breite Zeichen in Vierergruppen; darunter steht, wie viele noch fehlen – der Platz dafür ist immer da. */
+.feld input.code-feld { font-variant-numeric: tabular-nums lining-nums; letter-spacing: 0.06em; text-transform: uppercase; }
+.feld input.code-feld::placeholder { letter-spacing: 0.02em; }
+.code-stand { display: block; min-height: 1.5em; font-weight: 500; color: rgba(29, 42, 92, 0.75); }
+.code-stand.fertig { color: var(--f-tanne); font-weight: 700; }
+/* Warten auf die gemeinsame Liste */
+.warte { display: flex; align-items: center; gap: 16px; }
+.frage.warte p { margin: 0; }
+.kreisel { flex: none; width: 30px; height: 30px; border: 3px solid rgba(29, 42, 92, 0.2); border-top-color: var(--f-rot); border-radius: 50%; animation: kreisel 0.8s linear infinite; }
+@keyframes kreisel { to { transform: rotate(360deg); } }
 .frage .feld input.breit { width: 100%; }
 .team-dialog { padding: clamp(18px, 3vw, 28px); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 30em; }
 .team-dialog .block { font-size: clamp(24px, 4vw, 34px); color: var(--f-rot); }

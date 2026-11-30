@@ -58,7 +58,8 @@
     <p class="text"><b>Du verkaufst Lose?</b> Dann öffne den Link, den dir der Verein geschickt hat. Hast du stattdessen einen Team-Code bekommen, tippe ihn hier ein:</p>
     <form class="zeile" id="startBeitreten">
       <label class="feld">Team-Code
-        <input class="breit" id="startCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+        <input class="breit code-feld" id="startCode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX" aria-describedby="startCodeStand">
+        <span class="code-stand" id="startCodeStand" aria-live="polite"></span>
       </label>
       <button class="knopf rot" type="submit">Beitreten</button>
     </form>
@@ -167,7 +168,8 @@
     </div>
     <form class="zeile" id="listeBeitreten" hidden>
       <label class="feld">Team-Code eines anderen Geräts
-        <input class="breit" id="fTeamCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+        <input class="breit code-feld" id="fTeamCode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX" aria-describedby="fTeamCodeStand">
+        <span class="code-stand" id="fTeamCodeStand" aria-live="polite"></span>
       </label>
       <button class="knopf" type="submit">Beitreten</button>
     </form>
@@ -322,6 +324,14 @@
       <button class="knopf" id="adminCode">Team-Code erneuern</button>
       <button class="knopf rot" id="adminFertig">Fertig</button>
     </div>
+  </div>
+</dialog>
+
+<!-- Warten auf die gemeinsame Liste: erscheint nur, wenn eine Anfrage länger als einen Augenblick braucht -->
+<dialog id="warteDialog" aria-labelledby="warteText">
+  <div class="frage warte" role="status">
+    <span class="kreisel" aria-hidden="true"></span>
+    <p id="warteText"></p>
   </div>
 </dialog>
 

@@ -382,6 +382,22 @@
     return new RegExp('^[' + CODE_ZEICHEN + ']{' + TEAM_LAENGE + '}$').test(c) ? c : null;
   }
 
+  // Team-Code beim Eintippen: Großbuchstaben in Vierergruppen mit Bindestrich, höchstens 16 Zeichen.
+  // Was getippt wurde, bleibt stehen – auch Zeichen, die im Code gar nicht vorkommen (I, O, 0, 1); der Code gilt dann nicht.
+  // "stelle" ist die Schreibmarke im getippten Text; zurück kommt, wo sie im geordneten Text hingehört.
+  function codeTippen(text, stelle) {
+    const nur = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const roh = String(text || '');
+    const zeichen = nur(roh).slice(0, TEAM_LAENGE);
+    const davor = Math.min(nur(stelle === undefined ? roh : roh.slice(0, stelle)).length, zeichen.length);
+    return {
+      text: codeText(zeichen),
+      stelle: davor + Math.floor(Math.max(0, davor - 1) / 4),
+      fehlen: TEAM_LAENGE - zeichen.length,
+      gueltig: codeLesen(zeichen) !== null
+    };
+  }
+
   // Der Link im QR-Code "Gerät hinzufügen": die Internet-Adresse der Tombola (daten.js) mit dem Team-Code.
   // Ist keine hinterlegt, gilt die Adresse, unter der die App gerade läuft.
   // Mit Namen ist es der Link zum Verschicken: Beim Verkäufer ist der Name dann schon eingetragen.
@@ -635,7 +651,7 @@
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
     gewinnerDatei, losGewinn, losStatus, preisListe, kontaktLinks, losPruefen, ausgeben, statistik,
     sicherung, sicherungLesen,
-    NUMMERN, besitzer, ersteNr, teamCode, codeText, codeLesen, teamLink, teamLinkLesen, nameSauber, nurAmGeraet, rolle, adminSetzen,
+    NUMMERN, besitzer, ersteNr, teamCode, codeText, codeLesen, codeTippen, teamLink, teamLinkLesen, nameSauber, nurAmGeraet, rolle, adminSetzen,
     abgleichNeu, abgleichVormerken, abgleichOffen, abgleichWer, abgleichCodeNeu, abgleichAnfrage, abgleichAntwort, abgleichGeleert
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
