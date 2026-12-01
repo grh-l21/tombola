@@ -44,7 +44,9 @@
   // Die Tombola ist umgezogen. Wer noch die frühere Adresse öffnet (github.io), wird zur neuen geschickt –
   // samt dem Teil nach dem #, in dem das Los oder der Team-Code steckt.
   if (typeof location !== 'undefined' && /(^|\.)github\.io$/.test(location.hostname) && DATEN.adresse) {
-    location.replace(DATEN.adresse.replace(/\/?$/, '/') + location.pathname.split('/').pop() + location.search + location.hash);
+    // Ohne ".html": Sonst leitet der Server noch einmal um, und ältere iPhones und iPads verlieren dabei den Teil nach dem #.
+    const seite = location.pathname.split('/').pop().replace(/^index\.html$/, '').replace(/\.html$/, '');
+    location.replace(DATEN.adresse.replace(/\/?$/, '/') + seite + location.search + location.hash);
   }
   if (typeof module === 'object' && module.exports) module.exports = DATEN;
   else root.TOMBOLA_DATEN = DATEN;

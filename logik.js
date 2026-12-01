@@ -184,6 +184,18 @@
   const RUBBEL_ANGEFANGEN = 0.2;
   const rubbelStand = (anteil) => (anteil >= RUBBEL_FREI ? 'frei' : anteil >= RUBBEL_ANGEFANGEN ? 'angefangen' : 'zu');
 
+  // Die Adresse der Los-Seite, wie sie in die QR-Codes kommt. Auf der echten Adresse der Tombola (daten.js "adresse") ohne ".html":
+  // Der Server dort leitet "los.html" auf "los" um, und bei dieser Umleitung verlieren ältere iPhones und iPads den Teil
+  // nach dem # – also das Los. Die Los-Seite meldet dann „Kein gültiges Los“ (so am 1.12.2026 an einem iPad).
+  // Ohne Umleitung kann nichts verloren gehen. Andere Adressen (Test am Rechner, eine eigene Los-Seite) bleiben, wie sie sind.
+  function losSeite(adresse, echt) {
+    const ohneLos = String(adresse || '').split('#')[0];
+    if (!echt) return ohneLos;
+    const basis = String(echt).replace(/\/?$/, '/');
+    const [pfad, ...frage] = ohneLos.split('?');
+    return pfad === basis + 'los.html' ? [basis + 'los', ...frage].join('?') : ohneLos;
+  }
+
   function losLink(basis, los) {
     return basis.split('#')[0] + '#' + los.nr + '-' + los.erg + '-' + los.pruef;
   }
@@ -720,7 +732,7 @@
     sofortGut, sofortGewonnen, preiseZurZiehung, sofortText,
     configPruefen, leererStand, standPruefen,
     auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, PAKET_MIN, PAKET_MAX, stornieren,
-    nrText, rubbelStand, losLink, linkLesen, paketLink, paketLesen, vorzeigeLink, vorzeigeLesen, pruefLink, pruefLinkLesen,
+    nrText, rubbelStand, losSeite, losLink, linkLesen, paketLink, paketLesen, vorzeigeLink, vorzeigeLesen, pruefLink, pruefLinkLesen,
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
     gewinnerDatei, losGewinn, losStatus, preisListe, losNachricht, kontaktLinks, losPruefen, ausgeben, statistik,
     sicherung, sicherungLesen,

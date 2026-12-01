@@ -62,7 +62,8 @@
   const mehrere = paket.lose.length > 1;
   // Die Adresse dieses einen Loses: für den QR-Code zum Vorzeigen, das gespeicherte Bild und den Gegencheck am Stand.
   // Sie trägt das Kennzeichen „vorzeigen“ (logik.js): Ein Stand-Handy, das diesen QR-Code scannt, landet gleich bei der Prüfung.
-  const losAdresse = T.vorzeigeLink(location.href, los);
+  // Auf der echten Adresse steht sie ohne ".html" da, damit kein Server umleiten muss (logik.js: losSeite).
+  const losAdresse = T.vorzeigeLink(T.losSeite(location.href, DATEN.adresse), los);
 
   // Gegencheck am Stand: Scannt jemand vom Stand das Los eines Kunden mit dem eigenen Handy, landet er hier.
   // Kundenhandys haben diese Einträge nicht.

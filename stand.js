@@ -202,7 +202,8 @@
   const uhrzeit = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 
   function losSeite() {
-    return config.losSeite || new URL('los.html', location.href).href;
+    // Auf der echten Adresse ohne ".html" – sonst leitet der Server um, und ältere iPhones und iPads verlieren dabei das Los (logik.js).
+    return T.losSeite(config.losSeite || new URL('los.html', location.href).href, DATEN.adresse);
   }
   const nurDiesesGeraet = () => !config.losSeite && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
