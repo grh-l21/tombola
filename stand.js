@@ -220,13 +220,13 @@
   }
   reiter.forEach((b) => b.addEventListener('click', () => zeige(b.dataset.ansicht)));
 
-  // Admin oder Verkäufer: Ein Gerät, das einer gemeinsamen Liste nur beigetreten ist, sieht Verkauf, Prüfen und "Mein Gerät".
+  // Admin oder Verkäufer: Ein Gerät, das einer gemeinsamen Liste nur beigetreten ist, sieht Verkauf, Prüfen und Einstellungen –
+  // dort nur das, was es selbst betrifft, und die Preise.
   // Alles andere (Ziehung, Preis, Quote, Adressen, Löschen für alle) bleibt beim Admin. Was dazugehört, trägt die Klasse "nur-admin".
   // Ein Gerät ohne gemeinsame Liste zeigt nur die Startseite, bis dort jemand "Tombola einrichten" wählt.
   // Gibt es gar keine gemeinsame Liste zum Beitreten, wäre die Startseite eine Sackgasse – dann sieht das Gerät alles.
   const rolle = () => T.rolle(sync, eingerichtet || !ABLAGE);
   const verkaeufer = () => rolle() === 'verkauf';
-  const einstName = () => (verkaeufer() ? '„Mein Gerät“' : 'Einstellungen');
   function ansichtAnwenden() {
     // Ein Gerät, das schon für sich allein verkauft hat, gilt als eingerichtet – seine Lose bleiben sichtbar.
     if (!sync && !eingerichtet && stand.lose.length) eingerichtetSetzen(true);
@@ -234,7 +234,6 @@
     const v = r === 'verkauf';
     document.body.classList.toggle('verkaeufer', v);
     document.body.classList.toggle('start', r === 'start');
-    $('reiter-einstellungen').textContent = v ? 'Mein Gerät' : 'Einstellungen';
     // Steht das Gerät gerade auf der Ziehung (eben erst beigetreten), geht es zurück zum Verkauf.
     // Auch von der Startseite aus beginnt ein Gerät nach dem Beitreten beim Verkauf.
     if ((v && !$('ziehung').hidden) || (r === 'start' && $('verkauf').hidden)) zeige('verkauf');
@@ -1085,11 +1084,15 @@
       + ' nur ein Getränk, ' + zahl(100 - config.quoteGetraenk) + ' liegen zusätzlich im Preistopf. Die neue Quote gilt ab dem nächsten Los.';
     $('preisListe').replaceChildren(...T.preisListe(PREISE, SOFORT).map((name) => el('li', '', name)));
     $('sofortText').hidden = !SOFORT;
+    $('ziehungText').textContent = DATEN.ziehung || '';
     if (SOFORT) {
-      $('sofortText').textContent = 'Sofortgewinn: ' + T.sofortText(PREISE, SOFORT) + ' Die gemeinsame Liste teilt sie den Verkaufsgeräten zu; '
-        + 'das Los zeigt dann „Sofortgewinn“ statt Getränk oder Preistopf. Bisher aufgerubbelt: ' + zahl(T.sofortGewonnen(stand)) + ' von ' + SOFORT.anzahl + '. '
-        + 'Was bis zur Ziehung übrig ist, wird aus dem Preistopf gezogen.'
-        + (sync ? '' : ' Ohne gemeinsame Liste gibt es keinen Sofortgewinn.');
+      // Verkäufer lesen die kurze Fassung; wie die Zuteilung läuft und wie viele schon weg sind, steht nur beim Admin.
+      $('sofortText').textContent = 'Sofortgewinn: ' + T.sofortText(PREISE, SOFORT) + (verkaeufer()
+        ? ' Das Los zeigt dann „Sofortgewinn“ statt Getränk oder Preistopf.'
+        : ' Die gemeinsame Liste teilt sie den Verkaufsgeräten zu; '
+          + 'das Los zeigt dann „Sofortgewinn“ statt Getränk oder Preistopf. Bisher aufgerubbelt: ' + zahl(T.sofortGewonnen(stand)) + ' von ' + SOFORT.anzahl + '. '
+          + 'Was bis zur Ziehung übrig ist, wird aus dem Preistopf gezogen.'
+          + (sync ? '' : ' Ohne gemeinsame Liste gibt es keinen Sofortgewinn.'));
     }
 
     $('losSeiteText').textContent = nurDiesesGeraet()
@@ -1289,9 +1292,9 @@
     if (abgleichFehler === 'entfernt') {
       text = ENTFERNT + ' '
         + (wartend ? zahl(wartend) + (wartend === 1 ? ' Los liegt' : ' Lose liegen') + ' nur auf diesem Gerät – bitte jetzt eine Sicherung exportieren. ' : 'Alle Lose dieses Geräts sind in der gemeinsamen Liste. ')
-        + 'Zum Neuanfangen unter ' + einstName() + ' auf „Dieses Gerät zurücksetzen“ tippen, zum Weiterverkaufen mit den Losen von hier auf „Gemeinsame Liste verlassen“.';
+        + 'Zum Neuanfangen unter „Einstellungen“ auf „Dieses Gerät zurücksetzen“ tippen, zum Weiterverkaufen mit den Losen von hier auf „Gemeinsame Liste verlassen“.';
     } else if (abgleichFehler === 'unbekannt' || abgleichFehler === 'geraet') {
-      text = 'Die gemeinsame Liste kennt dieses Gerät nicht – vielleicht wurde sie gelöscht. Bitte unter ' + einstName() + ' auf „Dieses Gerät zurücksetzen“ tippen und danach neu beitreten oder eine neue Liste anlegen.';
+      text = 'Die gemeinsame Liste kennt dieses Gerät nicht – vielleicht wurde sie gelöscht. Bitte unter „Einstellungen“ auf „Dieses Gerät zurücksetzen“ tippen und danach neu beitreten oder eine neue Liste anlegen.';
     } else if (abgleichFehler) {
       // Bewusst kurz: Der Hinweis soll so hoch bleiben wie im Normalfall (zwei Zeilen am Handy) –
       // sonst springt der Verkaufsknopf darunter weg, sobald die Verbindung abreißt oder wiederkommt.
@@ -1402,7 +1405,7 @@
     }
     if (sync) {
       await frage('Dieses Gerät hängt schon an einer gemeinsamen Liste. Zum Wechseln zuerst unter '
-        + (verkaeufer() ? '„Mein Gerät“ dieses Gerät zurücksetzen.' : 'Einstellungen die gemeinsame Liste verlassen.'), 'OK');
+        + (verkaeufer() ? '„Einstellungen“ dieses Gerät zurücksetzen.' : '„Einstellungen“ die gemeinsame Liste verlassen.'), 'OK');
       return;
     }
     const n = stand.lose.length;

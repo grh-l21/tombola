@@ -143,18 +143,22 @@
   <section id="einstellungen" role="tabpanel" aria-labelledby="reiter-einstellungen" hidden>
     <div class="nur-admin">
     <h2>Lospreis und Quote</h2>
-    <p class="text">Zu jedem Los gibt es ein Getränk (Glühwein oder Schnaitl Bier). Ein Teil der Lose liegt zusätzlich im Preistopf für die Ziehung.</p>
+    <p class="text">Ein Teil der Lose liegt zusätzlich im Preistopf für die Ziehung.</p>
     <div class="zeile">
       <label class="feld">Preis pro Los (€) <input class="kurz" id="fPreis" type="number" min="0" step="0.5" inputmode="decimal"></label>
       <label class="feld">Lose nur mit Getränk (%) <input class="kurz" id="fGetraenk" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
     </div>
     <p class="text" id="quoteText"></p>
+    </div>
 
-    <h2>Im Preistopf</h2>
-    <p class="text">Diese Preise werden bei der Ziehung aus dem Preistopf gezogen:</p>
+    <!-- Das sehen alle, auch Verkäufer: damit jeder am Stand sagen kann, was es zu gewinnen gibt. -->
+    <h2>Das gibt es zu gewinnen</h2>
+    <p class="text">Zu jedem Los gibt es ein Getränk (Glühwein oder Schnaitl Bier). Diese Preise werden bei der Ziehung aus dem Preistopf gezogen:</p>
     <ul class="liste" id="preisListe"></ul>
     <p class="text" id="sofortText" hidden></p>
+    <p class="text" id="ziehungText"></p>
 
+    <div class="nur-admin">
     <h2>Adresse der Los-Seite</h2>
     <p class="text">Diese Adresse steckt im QR-Code. Leer lassen, wenn die Los-Seite neben dieser App liegt.</p>
     <div class="zeile">
