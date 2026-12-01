@@ -26,6 +26,7 @@
   <nav class="reiter" role="tablist" aria-label="Bereiche">
     <button role="tab" id="reiter-verkauf" aria-controls="verkauf" data-ansicht="verkauf" aria-selected="true">Verkauf</button>
     <button role="tab" id="reiter-pruefen" aria-controls="pruefen" data-ansicht="pruefen" aria-selected="false" tabindex="-1">Prüfen</button>
+    <button role="tab" id="reiter-board" aria-controls="board" data-ansicht="board" aria-selected="false" tabindex="-1">Board</button>
     <button role="tab" class="nur-admin" id="reiter-ziehung" aria-controls="ziehung" data-ansicht="ziehung" aria-selected="false" tabindex="-1">Ziehung</button>
     <button role="tab" id="reiter-einstellungen" aria-controls="einstellungen" data-ansicht="einstellungen" aria-selected="false" tabindex="-1">Einstellungen</button>
   </nav>
@@ -108,6 +109,19 @@
       <button class="knopf" type="submit">Prüfen</button>
     </form>
     <p class="text">Erst prüfen und vermerken, dann hergeben. Ein Getränk gibt es zu jedem Los, auch zum Los im Preistopf – der Gewinn aus der Ziehung wird extra vermerkt. So fällt auf, wenn dasselbe Los ein zweites Mal kommt, auch als weitergeschicktes Bild. Die Anzeige am Kundenhandy allein ist kein Beweis.</p>
+  </section>
+
+  <!-- ========================================================= Board -->
+  <!-- Wer wie viele Lose verkauft hat, und alle verkauften Lose. Nur zum Ansehen: Hier lässt sich kein Los öffnen oder stornieren. -->
+  <section id="board" role="tabpanel" aria-labelledby="reiter-board" hidden>
+    <h2>Rangliste</h2>
+    <p class="text" id="boardSumme"></p>
+    <ol class="rang" id="boardRang"></ol>
+
+    <h2>Alle verkauften Lose</h2>
+    <p class="klein-text" id="boardHinweis">Nur zum Ansehen – hier lässt sich kein Los öffnen oder stornieren.</p>
+    <ul class="liste" id="boardLose"></ul>
+    <div class="zeile"><button class="knopf" id="boardMehr" hidden>Mehr anzeigen</button></div>
   </section>
 
   <!-- ======================================================= Ziehung -->

@@ -215,7 +215,7 @@
       b.setAttribute('aria-selected', String(an));
       b.tabIndex = an ? 0 : -1;
     });
-    ['verkauf', 'pruefen', 'ziehung', 'einstellungen'].forEach((id) => { $(id).hidden = id !== ansicht; });
+    ['verkauf', 'pruefen', 'board', 'ziehung', 'einstellungen'].forEach((id) => { $(id).hidden = id !== ansicht; });
     zeichnen();
   }
   reiter.forEach((b) => b.addEventListener('click', () => zeige(b.dataset.ansicht)));
@@ -593,6 +593,50 @@
       }
       return li;
     }));
+  }
+
+  // ---------- Board ----------
+  // Wer wie viele Lose verkauft hat, und darunter alle verkauften Lose. Das Board soll anspornen – es ist nur zum Ansehen:
+  // Die Zeilen sind keine Knöpfe, hier lässt sich kein Los öffnen oder stornieren.
+  // Die Namen sind die Gerätenamen der gemeinsamen Liste (Vorname des Verkäufers); von Kunden steht nirgends etwas.
+  const BOARD_SCHRITT = 30;
+  let boardZeigt = BOARD_SCHRITT;
+  $('boardMehr').addEventListener('click', () => { boardZeigt += 2 * BOARD_SCHRITT; zeichnen(); });
+  function zeichneBoard() {
+    const jetzt = Date.now();
+    const geraete = !sync ? [{ nr: 1, name: 'Dieses Gerät' }]
+      : sync.geraete && sync.geraete.length ? sync.geraete : [{ nr: sync.geraet, name: sync.name }];
+    const rang = T.rangliste(stand, geraete, jetzt, sync ? sync.geraet : 1);
+    const st = T.statistik(stand, jetzt);
+    const lose = (n) => zahl(n) + (n === 1 ? ' Los' : ' Lose');
+    $('boardSumme').textContent = !st.gesamt ? 'Noch kein Los verkauft. Wer macht den Anfang?'
+      : (sync ? 'Zusammen verkauft: ' : 'Verkauft: ') + lose(st.gesamt) + ', davon heute ' + zahl(st.heute) + '.';
+    const meiste = rang.length ? rang[0].lose : 0;
+    $('boardRang').replaceChildren(...rang.map((z) => {
+      const li = el('li', [z.ich ? 'ich' : '', z.lose && z.platz === 1 ? 'erster' : ''].join(' ').trim());
+      const balken = el('span', 'balken');
+      balken.style.width = (meiste ? Math.round(z.lose / meiste * 100) : 0) + '%';
+      const name = el('span', 'name', z.name);
+      if (z.ich && sync) name.append(el('b', 'du', 'Du'));
+      name.append(el('small', '', z.heute ? 'heute ' + zahl(z.heute) : 'heute noch keines'));
+      li.append(balken, el('span', 'platz ziffern', z.lose ? z.platz + '.' : '–'), name, el('span', 'anzahl ziffern', lose(z.lose)));
+      return li;
+    }));
+    const alle = T.boardLose(stand, geraete);
+    const heute = new Date(jetzt).toDateString();
+    $('boardHinweis').hidden = !alle.length;
+    $('boardLose').replaceChildren(...(alle.length ? alle.slice(0, boardZeigt).map((l) => {
+      const li = el('li');
+      li.append(
+        el('span', 'nr ziffern', 'Nr. ' + T.nrText(l.nr)),
+        el('span', 'zeit ziffern', new Date(l.t).toDateString() === heute ? uhrzeit(l.t) : wann(l.t)),
+        el('span', 'erg', l.name)
+      );
+      return li;
+    }) : [el('li', 'leer', 'Noch kein Los verkauft.')]));
+    const rest = alle.length - boardZeigt;
+    $('boardMehr').hidden = rest <= 0;
+    $('boardMehr').textContent = 'Mehr anzeigen (noch ' + zahl(Math.max(rest, 0)) + ')';
   }
 
   // ---------- Ton für die Ziehung ----------
@@ -1697,6 +1741,7 @@
     zeichneStatus();
     zeichneHinweis();
     if (!$('verkauf').hidden) zeichneVerkauf();
+    if (!$('board').hidden) zeichneBoard();
     if (!$('ziehung').hidden) zeichneZiehung();
     if (!$('einstellungen').hidden) { zeichneEinstellungen(); zeichneListe(); }
   }

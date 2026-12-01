@@ -119,6 +119,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   /* Die Schrift wächst mit der Breite mit: „Einstellungen“ ragte sonst bei 360 px über die Leiste hinaus */
   .reiter button { flex: 1 1 auto; padding: 0 0.2em; font-size: clamp(12px, 3.6vw, 14.4px); }
 }
+/* Sehr schmale Handys: Die fünf Reiter des Admins passen nicht mehr in eine Zeile – die Leiste bricht um, „Einstellungen“ steht darunter.
+   Die vier Reiter der Verkäufer passen weiterhin in eine Zeile. */
+@media (max-width: 345px) {
+  .reiter { flex-wrap: wrap; border-radius: 28px; }
+}
 
 .hinweis {
   margin: 16px max(clamp(16px, 3vw, 32px), env(safe-area-inset-right)) 0 max(clamp(16px, 3vw, 32px), env(safe-area-inset-left)); padding: 12px 16px;
@@ -193,6 +198,19 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .liste .eintrag .erg, .liste li > .erg { flex: 1 1 100%; }
   .liste .eintrag::after { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
 }
+/* Board: Rangliste der Geräte. Der goldene Balken hinter jeder Zeile zeigt, wie nah jemand an der Spitze ist. */
+.rang { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.rang li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 16px; border: 1.5px solid var(--f-linie); border-radius: 14px; background: var(--f-papier); overflow: hidden; }
+.rang .balken { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(230, 190, 90, 0.32); }
+.rang li > :not(.balken) { position: relative; }
+.rang .platz { flex: none; min-width: 1.8em; font-weight: 800; font-size: 1.3em; }
+.rang .erster .platz { color: var(--f-rot); }
+.rang .name { flex: 1; min-width: 0; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.rang .name small { display: block; font-weight: 500; font-size: 0.82em; color: var(--f-matt); }
+.rang .du { margin-left: 0.5em; padding: 1px 9px 2px; border-radius: 999px; background: var(--f-nacht); color: var(--f-creme-hell); font-size: 0.78em; font-weight: 700; }
+.rang .anzahl { flex: none; font-weight: 800; font-size: 1.1em; white-space: nowrap; }
+.rang .ich { border: 2.5px solid var(--f-nacht); }
+#board .liste li .erg { text-align: right; }
 /* „ausgegeben“ sticht heraus: Daran sieht man am Stand, ob für das Los noch ein Getränk hergegeben wird. */
 .liste .erg b { font-weight: 800; }
 /* „Getränk“ ist eine Los-Art, keine Warnung: fett, aber nicht rot */

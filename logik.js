@@ -424,6 +424,41 @@
     };
   }
 
+  // ---------- Board: wer wie viele Lose verkauft hat ----------
+  // Gezählt wird nach dem Gerät, zu dem die Losnummer gehört; stornierte Lose zählen nicht.
+  // geraete = die Geräte der gemeinsamen Liste ({ nr, name, weg }); eigenes = die Nummer dieses Geräts.
+  // Reihenfolge: die meisten Lose zuerst, bei Gleichstand, wer heute mehr verkauft hat. Gleich viele Lose teilen sich den Platz.
+  // Ein Gerät, das der Admin entfernt hat, bleibt mit seinen Losen stehen; ohne Lose fällt es heraus.
+  const geraetName = (geraete, nr) => {
+    const g = (geraete || []).find((e) => e.nr === nr);
+    return g && g.name ? g.name : nr ? 'Gerät ' + nr : 'Unbekannt';
+  };
+  function rangliste(stand, geraete, jetzt, eigenes) {
+    const heute = tagVon(jetzt);
+    const zeilen = new Map();
+    const zeile = (nr) => {
+      if (!zeilen.has(nr)) zeilen.set(nr, { geraet: nr, name: geraetName(geraete, nr), lose: 0, heute: 0, platz: 0, ich: nr === eigenes });
+      return zeilen.get(nr);
+    };
+    (geraete || []).forEach((g) => { if (!g.weg) zeile(g.nr); });
+    stand.lose.forEach((l) => {
+      if (l.storno) return;
+      const z = zeile(besitzer(l.nr));
+      z.lose++;
+      if (tagVon(l.t) === heute) z.heute++;
+    });
+    const liste = Array.from(zeilen.values()).sort((a, b) => b.lose - a.lose || b.heute - a.heute || a.geraet - b.geraet);
+    liste.forEach((z, i) => { z.platz = i > 0 && liste[i - 1].lose === z.lose ? liste[i - 1].platz : i + 1; });
+    return liste;
+  }
+  // Alle verkauften Lose für das Board, die neuesten zuerst: nur Nummer, Zeit und wer verkauft hat.
+  // Art und Prüfcode stehen bewusst nicht dabei – mit dieser Liste lässt sich kein Los öffnen.
+  function boardLose(stand, geraete) {
+    return stand.lose.filter((l) => !l.storno)
+      .map((l) => ({ nr: l.nr, t: l.t, name: geraetName(geraete, besitzer(l.nr)) }))
+      .sort((a, b) => b.t - a.t || b.nr - a.nr);
+  }
+
   function sicherung(stand, config, jetzt) {
     return { art: 'tombola-sicherung', version: 1, erstellt: new Date(jetzt).toISOString(), config, stand };
   }
@@ -734,7 +769,7 @@
     auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, PAKET_MIN, PAKET_MAX, stornieren,
     nrText, rubbelStand, losSeite, losLink, linkLesen, paketLink, paketLesen, vorzeigeLink, vorzeigeLesen, pruefLink, pruefLinkLesen,
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
-    gewinnerDatei, losGewinn, losStatus, preisListe, losNachricht, kontaktLinks, losPruefen, ausgeben, statistik,
+    gewinnerDatei, losGewinn, losStatus, preisListe, losNachricht, kontaktLinks, losPruefen, ausgeben, statistik, rangliste, boardLose,
     sicherung, sicherungLesen,
     NUMMERN, besitzer, ersteNr, teamCode, codeText, codeLesen, codeTippen, teamLink, teamLinkLesen, nameSauber, nurAmGeraet, rolle, adminSetzen,
     abgleichNeu, abgleichVormerken, abgleichOffen, abgleichWer, abgleichCodeNeu, abgleichAnfrage, abgleichAntwort, abgleichGeleert
