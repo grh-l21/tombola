@@ -1,7 +1,8 @@
 /* Aussehen wie der Flyer zum Glühweinstand: Nachtblau, Rot, Creme und Gold,
    Tannenzweige mit goldenen Kugeln, kräftige Blockschrift und eine Schreibschrift. */
 
-@font-face { font-family: "Besley"; src: url("fonts/Besley-VF.ttf"); font-weight: 400 900; font-style: normal; font-display: swap; }
+/* Texte und Überschriften stehen in der Schrift, die das Handy selbst mitbringt (iPhone: San Francisco, Android: Roboto) –
+   schlicht, sofort da, kein Download. Nur die geschwungene Zierschrift für die kleinen Zeilen liegt der App bei. */
 @font-face { font-family: "Playball"; src: url("fonts/Playball-Regular.ttf"); font-weight: 400; font-style: normal; font-display: swap; }
 
 :root {
@@ -29,7 +30,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--f-creme);
   color: var(--f-nacht);
-  font-family: "Besley", Georgia, serif;
+  font-family: -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 18px;
   line-height: 1.45;
   font-variant-numeric: lining-nums;
@@ -43,7 +44,7 @@ button, input { font: inherit; color: inherit; }
 /* Startseite: ein Gerät ohne gemeinsame Liste, das nicht eingerichtet wurde, zeigt weder Reiter noch Verkauf. */
 .start .reiter, .start main > section:not(#start), body:not(.start) #start { display: none !important; }
 
-.block { font-family: "Besley", Georgia, serif; font-weight: 800; line-height: 1.05; }
+.block { font-family: -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; }
 .schwung { font-family: "Playball", Georgia, serif; font-weight: 400; }
 .matt { color: var(--f-matt); }
 .ziffern { font-variant-numeric: lining-nums; }

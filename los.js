@@ -69,6 +69,8 @@
     const p = PREISE.find((e) => e.id === T.losGewinn(los, datei));
     return p ? p.name : 'Ein Preis';
   };
+  // Die Schrift für alles, was gezeichnet wird (Goldfolie, gespeichertes Los-Bild) – dieselbe wie in stil.css.
+  const SCHRIFT = '-apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
   const GETRAENK = 'Glühwein oder Schnaitl Bier';
   // Sofortgewinn: ein Preis, der nicht gezogen, sondern gleich aufgerubbelt wird (daten.js "sofort").
   const SOFORT = DATEN.sofort && PREISE.some((p) => p.id === DATEN.sofort.preis) ? DATEN.sofort : null;
@@ -325,10 +327,10 @@
     cv.width = B;
     cv.height = H;
     const c = cv.getContext('2d');
-    const block = (gr, gewicht) => (gewicht || 800) + ' ' + gr + 'px "Besley", Georgia, serif';
-    const schwung = (gr) => gr + 'px "Playball", "Besley", cursive';
+    const block = (gr, gewicht) => (gewicht || 800) + ' ' + gr + 'px ' + SCHRIFT;
+    const schwung = (gr) => gr + 'px "Playball", Georgia, cursive';
     try {
-      await Promise.all([document.fonts.load(block(60)), document.fonts.load(block(60, 600)), document.fonts.load(schwung(60))]);
+      await document.fonts.load(schwung(60));
     } catch (e) { /* dann eben mit der Ersatzschrift */ }
     const logo = await bildLaden('motive/vtr-logo.png');
     const rund = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
@@ -805,11 +807,11 @@
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     let gr = w * 0.25;
-    c.font = '800 ' + gr + 'px "Besley", Georgia, serif';
+    c.font = '800 ' + gr + 'px ' + SCHRIFT;
     gr *= Math.min(1, (w * 0.72) / c.measureText('Rubbeln').width);
-    c.font = '800 ' + gr + 'px "Besley", Georgia, serif';
+    c.font = '800 ' + gr + 'px ' + SCHRIFT;
     c.fillText('Rubbeln', w / 2, h * 0.46);
-    c.font = '600 ' + w * 0.052 + 'px "Besley", Georgia, serif';
+    c.font = '600 ' + w * 0.052 + 'px ' + SCHRIFT;
     c.fillText('mit dem Finger freilegen', w / 2, h * 0.46 + gr * 0.74);
 
     // Ab hier wird gekratzt wie bei einem echten Rubbellos: Wo der Finger fährt, ist die Folie sofort ganz weg –
@@ -1022,7 +1024,7 @@
   const spaetestens = (ms) => new Promise((fertig) => setTimeout(fertig, ms));
   const schrift = document.fonts && document.fonts.load
     ? Promise.race([
-      Promise.all([document.fonts.load('800 40px "Besley"'), document.fonts.load('600 16px "Besley"'), document.fonts.load('20px "Playball"')]).catch(() => {}),
+      document.fonts.load('20px "Playball"').catch(() => {}),
       spaetestens(3000)
     ])
     : Promise.resolve();
