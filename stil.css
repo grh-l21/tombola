@@ -446,6 +446,9 @@ body.los::after {
 .karte.mit-dazu .ergebnis[data-stufe="still"] { border-radius: 16px 16px 0 0; }
 
 .antippen { display: block; margin: -4px auto 12px; min-height: 44px; padding: 0 14px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; color: rgba(29, 42, 92, 0.75); cursor: pointer; }
+/* Hat jemand zu rubbeln begonnen und setzt ab, wird aus der leisen Zeile ein deutlicher Knopf: „Ganz aufdecken“. */
+.antippen.deutlich { min-height: 48px; margin-top: 0; margin-bottom: 14px; padding: 0 1.2em; border: 1.5px solid rgba(29, 42, 92, 0.6); border-radius: 12px; color: var(--f-nacht); font-weight: 700; text-decoration: none; }
+.antippen:disabled { cursor: default; text-decoration: none; }
 .details { padding: 0 22px 20px; display: flex; flex-direction: column; gap: 10px; }
 /* Los im Preistopf: was es zu gewinnen gibt */
 .details .im-topf { border-left: 6px solid var(--f-gold); border-radius: 10px; padding: 10px 14px; background: #FBF8F0; font-size: 0.95em; }

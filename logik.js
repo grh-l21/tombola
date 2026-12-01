@@ -177,6 +177,13 @@
 
   const nrText = (nr) => String(nr).padStart(4, '0');
 
+  // Rubbeln am Kundenlos: anteil = freigekratzter Teil der Folie (0 bis 1).
+  // 'frei' deckt das Los auf. 'angefangen' heißt: Da rubbelt jemand – hört er auf, wird „Ganz aufdecken“ angeboten,
+  // damit niemand mit halb offenem Los ohne Hinweise und ohne QR-Code zum Stand geht.
+  const RUBBEL_FREI = 0.6;
+  const RUBBEL_ANGEFANGEN = 0.2;
+  const rubbelStand = (anteil) => (anteil >= RUBBEL_FREI ? 'frei' : anteil >= RUBBEL_ANGEFANGEN ? 'angefangen' : 'zu');
+
   function losLink(basis, los) {
     return basis.split('#')[0] + '#' + los.nr + '-' + los.erg + '-' + los.pruef;
   }
@@ -704,7 +711,7 @@
     sofortGut, sofortGewonnen, preiseZurZiehung, sofortText,
     configPruefen, leererStand, standPruefen,
     auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, PAKET_MIN, PAKET_MAX, stornieren,
-    nrText, losLink, linkLesen, paketLink, paketLesen, pruefLink, pruefLinkLesen,
+    nrText, rubbelStand, losLink, linkLesen, paketLink, paketLesen, pruefLink, pruefLinkLesen,
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
     gewinnerDatei, losGewinn, losStatus, preisListe, losNachricht, kontaktLinks, losPruefen, ausgeben, statistik,
     sicherung, sicherungLesen,

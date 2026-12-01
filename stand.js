@@ -265,6 +265,14 @@
     abgleichen();
   });
 
+  // Im Verkaufsfenster ist rot, was als Nächstes zu tun ist: erst „Getränk ausgegeben“, danach „Fertig“.
+  // Sonst tippt man nach dem Ausschenken auf das rote „Fertig“, und das Los ließe sich noch einmal einlösen.
+  function hauptknopf(aus, fertig) {
+    const offen = !aus.hidden;
+    aus.classList.toggle('rot', offen);
+    fertig.classList.toggle('rot', !offen);
+  }
+
   function zeigeLos(los) {
     offenesLos = los;
     const link = T.losLink(losSeite(), los);
@@ -281,6 +289,7 @@
     delete feld.dataset.art;
     feld.replaceChildren(el('span', '', 'Ergebnis zeigen'), el('small', '', 'für den Ausschank oder wenn kein Handy da ist'));
     $('dAus').hidden = true;
+    hauptknopf($('dAus'), $('dFertig'));
     $('losDialog').showModal();
     $('dFertig').focus();
   }
@@ -313,6 +322,7 @@
     $('dCode').textContent = 'Prüfcode ' + los.pruef;
     // Nach dem Ausschenken vermerken – dann fällt auf, wenn dasselbe Los später noch einmal gezeigt wird.
     $('dAus').hidden = !(bekannt && !los.aus && !los.storno);
+    hauptknopf($('dAus'), $('dFertig'));
     // Am Handy steht die Knopfzeile fest am unteren Rand des Fensters. Das aufgedeckte Ergebnis rückt so weit herauf,
     // dass es ganz über den Knöpfen zu sehen ist – der QR-Code darf dafür nach oben wegrutschen.
     requestAnimationFrame(() => {
@@ -339,6 +349,7 @@
     if (!los) return;
     offenesLos = los;
     $('dAus').hidden = true;
+    hauptknopf($('dAus'), $('dFertig'));
     const klein = $('dErgebnis').querySelector('.aus-text');
     if (klein && los.aus) klein.textContent = 'Ausgegeben um ' + uhrzeit(los.aus) + '.';
     $('dFertig').focus();
@@ -423,6 +434,7 @@
     delete feld.dataset.art;
     feld.replaceChildren(el('span', '', 'Ergebnisse zeigen'), el('small', '', 'für den Ausschank oder wenn kein Handy da ist'));
     $('pAus').hidden = true;
+    hauptknopf($('pAus'), $('pFertig'));
     paketListe();
     $('paketDialog').showModal();
     $('paketDialog').scrollTop = 0;   // beim Wieder-Öffnen steht der QR-Code oben, nicht die Stelle von vorhin
@@ -471,6 +483,7 @@
       el('small', 'aus-text', getraenk)
     );
     $('pAus').hidden = !offen;
+    hauptknopf($('pAus'), $('pFertig'));
     $('pAus').textContent = offen === n ? 'Getränke ausgegeben' : zahl(offen) + (offen === 1 ? ' Getränk ausgegeben' : ' Getränke ausgegeben');
     paketListe();
   }
@@ -925,10 +938,22 @@
   // Vor dem Prüfen die gemeinsame Liste holen: So ist auch ein Los bekannt, das ein anderes Gerät eben erst verkauft hat,
   // und es fällt auf, wenn ein anderes Gerät dafür schon ausgegeben hat.
   let pruefLauf = 0;
+  let geprueft = null;   // das Los, für das gerade ein Vermerk angeboten wird: { nr, pruef }
+  // Solange die gemeinsame Liste gefragt wird: neutrale Zeile ohne Urteil, die Vermerk-Knöpfe sind weg.
+  function zeigePruefLauf(nr) {
+    geprueft = null;
+    $('pruefErgebnis').textContent = 'Los Nr. ' + T.nrText(nr) + ' wird geprüft …';
+    $('pruefErgebnis').className = 'ergebnis-zeile';
+    $('pruefErgebnis').hidden = false;
+    $('pruefAus').hidden = true;
+    $('pruefGew').hidden = true;
+  }
   async function pruefeLos() {
     const lauf = ++pruefLauf;
     const nr = $('pruefNr').value.trim();
     const code = $('pruefCode').value;
+    // Mit gemeinsamer Liste kann die Antwort bei schlechtem Empfang dauern: Bis dahin steht da, dass geprüft wird.
+    if (sync && /^\d+$/.test(nr)) zeigePruefLauf(Number(nr));
     const frisch = sync ? await abgleichen() : true;
     if (lauf !== pruefLauf) return;   // inzwischen wurde etwas anderes eingetippt oder gescannt
     nachladen();
@@ -948,17 +973,12 @@
     zeige('pruefen');
     $('pruefNr').value = String(los.nr);
     $('pruefCode').value = los.pruef;
-    $('pruefErgebnis').textContent = 'Los Nr. ' + T.nrText(los.nr) + ' wird geprüft …';
-    $('pruefErgebnis').className = 'ergebnis-zeile';
-    $('pruefErgebnis').hidden = false;
-    $('pruefAus').hidden = true;
-    $('pruefGew').hidden = true;
+    zeigePruefLauf(los.nr);
     $('pruefen').scrollIntoView({ block: 'start' });
     pruefeLos();
   }
 
   const wann = (t) => new Date(t).toLocaleString('de-AT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-  let geprueft = null;   // das Los, für das gerade ein Vermerk angeboten wird: { nr, pruef }
 
   // Zu jedem Los gibt es ein Getränk; ein Los aus dem Preistopf kann zusätzlich einen Gewinn haben,
   // und ein Sofortgewinn-Los hat seinen Gewinn von Anfang an. Beides wird getrennt vermerkt. eben = 'getraenk' oder 'gewinn': Das wurde gerade auf diesem Gerät vermerkt.

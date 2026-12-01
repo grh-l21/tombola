@@ -593,6 +593,10 @@
     $('klein').hidden = !i.klein;
     const details = $('details');
     details.replaceChildren(...i.text.map((t) => el('p', '', t)));
+    // Der QR-Code zum Vorzeigen steht gleich unter dem Text: Jedes Los gilt für ein Getränk, also braucht ihn jeder am Stand.
+    // Die Preisliste kommt danach – sie liest man in Ruhe.
+    const vorzeigen = qrKasten(status);
+    if (vorzeigen) details.append(vorzeigen);
     if (i.liste) {
       const ul = el('ul', 'preise');
       ul.append(...i.liste.punkte.map((punkt) => el('li', '', punkt)));
@@ -612,8 +616,6 @@
     if (ohneNetz && status === 'imTopf') {
       details.append(el('p', 'klein-text', 'Gerade keine Verbindung: Ob dein Los schon gezogen wurde, siehst du hier erst wieder mit Internet.'));
     }
-    const vorzeigen = qrKasten(status);
-    if (vorzeigen) details.append(vorzeigen);
     const speichern = speicherKasten(status, datei);
     if (speichern) details.append(speichern);
     const kasten = kontaktKasten(status, datei);
@@ -760,7 +762,8 @@
     };
   }
 
-  function rubbelfeld(fertig) {
+  // fertig(): genug freigerubbelt. angefangen(): Finger abgesetzt, ein Stück ist frei, aber noch nicht genug.
+  function rubbelfeld(fertig, angefangen) {
     const canvas = $('decke');
     const dpr = Math.min((window.devicePixelRatio || 1) * lupe, 2);   // bei vergrößerter Seite feiner malen, sonst wirkt die Folie unscharf
     const w = canvas.clientWidth;
@@ -819,7 +822,6 @@
     // Der Finger setzt in festen Abständen runde Tupfer. So zählt der Weg des Fingers –
     // nicht, wie oft das Handy die Bewegung meldet.
     const FREI_AB = 128;               // unter dieser Deckkraft (von 255) gilt eine Stelle als freigekratzt
-    const ANTEIL = 0.8;                // so viel der Fläche muss frei sein, dann wird aufgedeckt
     const radius = w * 0.08;           // halbe Breite der Kratzspur: ein Strich nimmt rund ein Sechstel der Feldbreite
     const abstand = radius * 0.25;
     const tupfer = document.createElement('canvas');
@@ -888,7 +890,8 @@
       }
       seitTupfer = lang - (pos - abstand);
     };
-    const pruefen = () => {
+    // Wie viel frei sein muss, steht in logik.js (rubbelStand). abgesetzt: Der Finger hat die Folie eben verlassen.
+    const pruefen = (abgesetzt) => {
       if (erledigt) return;
       const d = c.getImageData(0, 0, canvas.width, canvas.height).data;
       let frei = 0;
@@ -897,7 +900,9 @@
         alle++;
         if (d[i] < FREI_AB) frei++;
       }
-      if (frei / alle > ANTEIL) { erledigt = true; fertig(); }
+      const stand = T.rubbelStand(frei / alle);
+      if (stand === 'frei') { erledigt = true; fertig(); }
+      else if (abgesetzt && stand === 'angefangen' && angefangen) angefangen();
     };
     canvas.addEventListener('pointerdown', (e) => {
       canvas.setPointerCapture(e.pointerId);
@@ -910,11 +915,11 @@
       const p = punkt(e);
       wisch(letzter, p);
       letzter = p;
-      if (++zaehler % 6 === 0) pruefen();
+      if (++zaehler % 6 === 0) pruefen(false);
     });
     ['pointerup', 'pointercancel'].forEach((name) => canvas.addEventListener(name, () => {
       letzter = null;
-      pruefen();
+      pruefen(true);
     }));
   }
 
@@ -1029,15 +1034,36 @@
     ])
     : Promise.resolve();
 
-  Promise.all([gewinner, schrift]).then(([datei]) => {
+  // Was unter der Folie steht, hängt von den Gewinnnummern ab – das kann bei schlechtem Empfang ein paar Sekunden dauern.
+  const bereit = Promise.all([gewinner, schrift]).then(([datei]) => {
     const status = T.losStatus(los, datei);
-    const i = fuellen(status, datei);
-    if (gemerkt) {
-      // Schon einmal aufgerubbelt: gleich zeigen. Gefeiert wird nur, wenn der Gewinn neu ist.
-      aufdecken(status, i, status === 'gewonnen' && gemerkt !== 'gewonnen');
-      return;
-    }
-    rubbelfeld(() => aufdecken(status, i, true));
-    $('antippen').addEventListener('click', () => aufdecken(status, i, true));
+    return { status, i: fuellen(status, datei) };
   });
+  const knopf = $('antippen');
+  if (gemerkt) {
+    // Schon einmal aufgerubbelt: gleich zeigen, sobald der Inhalt da ist. Gefeiert wird nur, wenn der Gewinn neu ist.
+    knopf.hidden = true;
+    bereit.then(({ status, i }) => aufdecken(status, i, status === 'gewonnen' && gemerkt !== 'gewonnen'));
+  } else {
+    // Die Folie liegt sofort da und lässt sich gleich rubbeln – gewartet wird nur beim Aufdecken, und das sagt der Knopf dann auch.
+    let da = false;
+    let gewollt = false;
+    bereit.then(() => { da = true; });
+    const zeigen = () => {
+      if (gewollt) return;
+      gewollt = true;
+      if (!da) {
+        knopf.textContent = 'Einen Moment …';
+        knopf.disabled = true;
+      }
+      bereit.then(({ status, i }) => aufdecken(status, i, true));
+    };
+    // Wer zu rubbeln begonnen hat und absetzt, bekommt statt der leisen Zeile einen deutlichen Knopf.
+    rubbelfeld(zeigen, () => {
+      if (gewollt) return;
+      knopf.textContent = 'Ganz aufdecken';
+      knopf.classList.add('deutlich');
+    });
+    knopf.addEventListener('click', zeigen);
+  }
 })();
