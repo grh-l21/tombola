@@ -22,6 +22,11 @@
   };
   const zahl = (n) => Number(n).toLocaleString('de-AT');
   const preisVon = (id) => PREISE.find((p) => p.id === id);
+  // Sofortgewinn: ein Teil eines Preises wird gleich aufgerubbelt (daten.js "sofort"). Bei der Ziehung gilt für
+  // diesen Preis nur noch, was niemand aufgerubbelt hat – deshalb fragt die Ziehung immer nach preiseJetzt().
+  const SOFORT = DATEN.sofort && preisVon(DATEN.sofort.preis) ? DATEN.sofort : null;
+  const SOFORT_NAME = SOFORT ? preisVon(SOFORT.preis).name : 'Sofortgewinn';
+  const preiseJetzt = () => T.preiseZurZiehung(PREISE, SOFORT, stand);
 
   // ---------- Speicher ----------
   // "kaputt" merkt sich, was sich zuletzt nicht speichern ließ (Speicher voll, privater Modus).
@@ -184,8 +189,11 @@
   function ergebnisText(erg) {
     if (erg === T.GETRAENK) return 'Getränk';
     if (erg === T.TOPF) return 'Preistopf';
+    if (erg === T.SOFORT) return 'Sofortgewinn';
     return 'Altes Los';   // aus einem Testlauf vor der Umstellung auf zwei Los-Arten
   }
+  // Der Zusatz in den Listen: Bei einem Getränke-Los ist mit „ausgegeben“ alles gesagt, sonst steht dabei, was ausgegeben ist.
+  const ausText = (los) => (!los.aus ? '' : los.erg === T.GETRAENK ? ' · ausgegeben' : ' · Getränk ausgegeben');
   const uhrzeit = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 
   function losSeite() {
@@ -245,7 +253,7 @@
     nachladen();
     let los;
     try {
-      los = T.verkaufen(stand, config, rand01, Date.now(), sync ? sync.geraet : 1);
+      los = T.verkaufen(stand, config, rand01, Date.now(), sync ? sync.geraet : 1, T.sofortGut(sync, stand));
     } catch (e) {
       frage(e.message, 'OK');
       return;
@@ -281,10 +289,10 @@
     const los = offenesLos;
     const feld = $('dErgebnis');
     if (!los || feld.classList.contains('offen')) return;
-    const bekannt = los.erg === T.GETRAENK || los.erg === T.TOPF;
+    const bekannt = los.erg === T.GETRAENK || los.erg === T.TOPF || los.erg === T.SOFORT;
     feld.className = 'verdeckt offen' + (bekannt ? ' gewinn' : '');
-    // Dieselben Farben wie am Handy: Getränk rot, Preistopf nachtblau.
-    feld.dataset.art = los.erg === T.GETRAENK ? 'getraenk' : los.erg === T.TOPF ? 'topf' : 'alt';
+    // Dieselben Farben wie am Handy: Getränk rot, Preistopf und Sofortgewinn nachtblau.
+    feld.dataset.art = los.erg === T.GETRAENK ? 'getraenk' : los.erg === T.TOPF ? 'topf' : los.erg === T.SOFORT ? 'sofort' : 'alt';
     // Ein Getränk gibt es zu jedem Los – auch zum Los im Preistopf.
     const getraenk = los.aus ? 'Schon ausgegeben um ' + uhrzeit(los.aus) + '.' : GETRAENK_TEXT + ' – jetzt ausgeben.';
     if (los.erg === T.GETRAENK) {
@@ -294,6 +302,11 @@
       dazu.append(el('b', '', 'Dazu ein Getränk'), el('small', 'aus-text', getraenk));
       feld.replaceChildren(el('small', '', 'Dieses Los liegt im'), el('span', 'block', 'Preistopf'),
         el('small', '', 'Losnummer und Prüfcode mitgeben.'), dazu);
+    } else if (los.erg === T.SOFORT) {
+      const dazu = el('span', 'dazu');
+      dazu.append(el('b', '', 'Dazu ein Getränk'), el('small', 'aus-text', getraenk));
+      feld.replaceChildren(el('small', '', 'Sofortgewinn'), el('span', 'block', SOFORT_NAME),
+        el('small', '', los.gew ? 'Schon übergeben um ' + uhrzeit(los.gew) + '.' : 'Abholung am Stand – unter „Prüfen“ wird die Übergabe vermerkt.'), dazu);
     } else {
       feld.replaceChildren(el('span', 'block', 'Altes Los'), el('small', '', 'Aus einem Testlauf vor der Umstellung – gilt nicht mehr.'));
     }
@@ -382,7 +395,7 @@
     const probe = { lose: stand.lose.slice() };
     let lose;
     try {
-      lose = T.verkaufenMehrere(probe, config, rand01, Date.now(), sync ? sync.geraet : 1, anzahl);
+      lose = T.verkaufenMehrere(probe, config, rand01, Date.now(), sync ? sync.geraet : 1, anzahl, T.sofortGut(sync, stand));
       QR.svg(T.paketLink(losSeite(), lose));
     } catch (e) {
       frage(/QR-Code/.test(e.message) ? 'So viele Lose passen nicht in einen QR-Code. Bitte weniger Lose auf einmal verkaufen.' : e.message, 'OK');
@@ -428,7 +441,7 @@
       if (p.offen) {
         knopf.append(
           el('span', 'zeit ziffern', los.pruef),
-          el('span', 'erg' + (los.erg === T.GETRAENK ? ' marke-g' : ''), ergebnisText(los.erg) + (los.aus ? (los.erg === T.TOPF ? ' · Getränk ausgegeben' : ' · ausgegeben') : ''))
+          el('span', 'erg' + (los.erg === T.GETRAENK ? ' marke-g' : ''), ergebnisText(los.erg) + ausText(los))
         );
       } else {
         knopf.append(el('span', 'erg', 'einzeln zeigen'));
@@ -444,6 +457,7 @@
     const feld = $('pErgebnis');
     const n = p.lose.length;
     const topf = p.lose.filter((l) => l.erg === T.TOPF).length;
+    const sofortZahl = p.lose.filter((l) => l.erg === T.SOFORT).length;
     const offen = p.lose.filter((l) => !l.aus).length;
     feld.className = 'verdeckt offen gewinn';
     feld.dataset.art = 'paket';
@@ -452,6 +466,7 @@
       : GETRAENK_TEXT + ' – jetzt ausgeben.';
     feld.replaceChildren(
       el('span', 'block', zahl(n) + ' Getränke'),
+      ...(sofortZahl ? [el('small', 'sofort-zeile', (sofortZahl === 1 ? 'Ein Los ist ein Sofortgewinn: ' : zahl(sofortZahl) + ' Lose sind Sofortgewinne: ') + SOFORT_NAME + '.')] : []),
       el('small', '', topf ? zahl(topf) + (topf === 1 ? ' Los liegt' : ' Lose liegen') + ' im Preistopf – Losnummer und Prüfcode mitgeben.' : 'Kein Los im Preistopf.'),
       el('small', 'aus-text', getraenk)
     );
@@ -523,6 +538,11 @@
     $('zEinnahmen').textContent = zahl(st.einnahmen);
     $('zGetraenk').textContent = zahl(st.getraenk);
     $('zTopf').textContent = zahl(st.topf);
+    $('zSofortFeld').hidden = !SOFORT;
+    if (SOFORT) {
+      $('zSofort').textContent = zahl(st.sofort);
+      $('zSofortText').textContent = SOFORT_NAME + ' aufgerubbelt (von ' + SOFORT.anzahl + ')';
+    }
 
     const letzte = stand.lose.slice(-6).reverse();
     const liste = $('letzte');
@@ -536,7 +556,7 @@
       const teile = [
         el('span', 'nr ziffern', 'Nr. ' + T.nrText(los.nr)),
         el('span', 'zeit ziffern', uhrzeit(los.t)),
-        el('span', 'erg' + (los.erg === T.GETRAENK && !los.storno ? ' marke-g' : ''), ergebnisText(los.erg) + (los.storno ? ' (storniert)' : los.aus ? (los.erg === T.TOPF ? ' · Getränk ausgegeben' : ' · ausgegeben') : ''))
+        el('span', 'erg' + (los.erg === T.GETRAENK && !los.storno ? ' marke-g' : ''), ergebnisText(los.erg) + (los.storno ? ' (storniert)' : ausText(los)))
       ];
       if (los.storno) {
         li.append(...teile);
@@ -803,19 +823,33 @@
     zeichneGeraete();
     // Ein Topf für alle Preise: Die Zahl der Lose darin gilt für jeden Preis.
     const rest = T.imTopf(stand).length;
-    const offen = PREISE.reduce((n, p) => n + Math.max(0, p.ziehungen - T.gueltigGezogene(stand, p.id).length), 0);
+    const preise = preiseJetzt();
+    const offen = preise.reduce((n, p) => n + Math.max(0, p.ziehungen - T.gueltigGezogene(stand, p.id).length), 0);
     $('topfStand').textContent = (rest ? zahl(rest) + (rest === 1 ? ' Los liegt' : ' Lose liegen') + ' im Preistopf. ' : 'Im Preistopf liegt kein Los. ')
       + (!offen ? 'Alle Preise sind gezogen.'
         : rest ? 'Noch ' + offen + (offen === 1 ? ' Preis' : ' Preise') + ' zu ziehen.'
           : (offen === 1 ? 'Ein Preis ist' : offen + ' Preise sind') + ' noch nicht gezogen.');
-    $('toepfe').replaceChildren(...PREISE.map((p) => {
+    $('toepfe').replaceChildren(...preise.map((p) => {
       const karte = el('article', 'topf');
       const gezogen = T.gezogene(stand, p.id);
+      const sofort = SOFORT && p.id === SOFORT.preis;
       // Ein gezogenes Los kann storniert sein, wenn ein Gerät storniert hat, bevor es von der Ziehung wusste. Es zählt dann nicht.
       const storniert = T.stornoGezogen(stand, p.id);
       const gueltig = gezogen.length - storniert.length;
       karte.append(el('h3', '', p.name));
-      karte.append(el('div', 'matt', gueltig + ' von ' + p.ziehungen + ' gezogen'));
+      if (sofort) {
+        // Gezogen wird nur, was niemand aufgerubbelt hat. Die Zahl steht erst fest, wenn alle Geräte ihre Lose abgegeben haben.
+        const aufZahl = T.sofortGewonnen(stand);
+        const auf = zahl(aufZahl) + ' von ' + SOFORT.anzahl;
+        karte.append(el('div', 'matt', p.ziehungen
+          ? gueltig + ' von ' + p.ziehungen + ' gezogen – ' + auf + (aufZahl === 1 ? ' wurde' : ' wurden') + ' schon als Sofortgewinn aufgerubbelt'
+          : auf + ' als Sofortgewinn aufgerubbelt – nichts mehr zu ziehen'));
+        if (p.ziehungen && !gezogen.length && sync) {
+          karte.append(el('div', 'klein-text', 'Vor dem Ziehen sollten alle Verkaufsgeräte noch einmal Empfang gehabt haben – sonst fehlt hier vielleicht ein aufgerubbeltes Los.'));
+        }
+      } else {
+        karte.append(el('div', 'matt', gueltig + ' von ' + p.ziehungen + ' gezogen'));
+      }
       if (storniert.length) {
         karte.append(el('div', 'ergebnis-zeile schlecht', (storniert.length === 1 ? 'Ein gezogenes Los wurde' : storniert.length + ' gezogene Lose wurden')
           + ' storniert und ' + (storniert.length === 1 ? 'zählt' : 'zählen') + ' nicht als Gewinn.'
@@ -839,9 +873,11 @@
             if (!await vorZiehung()) return;
             nachladen();
             const imTopf = T.imTopf(stand).length;
-            const neueNr = T.neuZiehen(stand, p, nr, rand01);
+            // Mit den eben geholten Losen kann sich geändert haben, wie viele Stück zu ziehen sind (Sofortgewinn).
+            const pj = preiseJetzt().find((e) => e.id === p.id) || p;
+            const neueNr = T.neuZiehen(stand, pj, nr, rand01);
             nachZiehung();
-            if (neueNr !== null) ziehShow(p, neueNr, imTopf, T.gezogene(stand, p.id).length);
+            if (neueNr !== null) ziehShow(pj, neueNr, imTopf, T.gezogene(stand, p.id).length);
           });
           li.append(el('span', 'nummer ziffern', 'Nr. ' + T.nrText(nr)), neu);
           ul.append(li);
@@ -851,7 +887,7 @@
 
       const knopf = el('button', 'knopf rot');
       if (T.topfFertig(stand, p)) {
-        knopf.textContent = 'Fertig gezogen';
+        knopf.textContent = sofort && !p.ziehungen ? 'Alle aufgerubbelt' : 'Fertig gezogen';
         knopf.disabled = true;
       } else if (!rest) {
         knopf.textContent = 'Kein Los im Topf';
@@ -864,9 +900,10 @@
           if (!await vorZiehung()) return;
           nachladen();
           const imTopf = T.imTopf(stand).length;
-          const gezogeneNr = T.ziehen(stand, p, rand01);
+          const pj = preiseJetzt().find((e) => e.id === p.id) || p;
+          const gezogeneNr = T.ziehen(stand, pj, rand01);
           nachZiehung();
-          if (gezogeneNr !== null) ziehShow(p, gezogeneNr, imTopf, T.gezogene(stand, p.id).length);
+          if (gezogeneNr !== null) ziehShow(pj, gezogeneNr, imTopf, T.gezogene(stand, p.id).length);
         });
       }
       karte.append(knopf);
@@ -882,7 +919,7 @@
   });
   $('gewinnerLaden').addEventListener('click', () => {
     nachladen();
-    herunterladen('gewinner.json', T.gewinnerDatei(stand, config, PREISE, Date.now()));
+    herunterladen('gewinner.json', T.gewinnerDatei(stand, config, preiseJetzt(), Date.now()));
   });
 
   // Vor dem Prüfen die gemeinsame Liste holen: So ist auch ein Los bekannt, das ein anderes Gerät eben erst verkauft hat,
@@ -923,8 +960,8 @@
   const wann = (t) => new Date(t).toLocaleString('de-AT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
   let geprueft = null;   // das Los, für das gerade ein Vermerk angeboten wird: { nr, pruef }
 
-  // Zu jedem Los gibt es ein Getränk; ein Los aus dem Preistopf kann zusätzlich einen Gewinn haben.
-  // Beides wird getrennt vermerkt. eben = 'getraenk' oder 'gewinn': Das wurde gerade auf diesem Gerät vermerkt.
+  // Zu jedem Los gibt es ein Getränk; ein Los aus dem Preistopf kann zusätzlich einen Gewinn haben,
+  // und ein Sofortgewinn-Los hat seinen Gewinn von Anfang an. Beides wird getrennt vermerkt. eben = 'getraenk' oder 'gewinn': Das wurde gerade auf diesem Gerät vermerkt.
   function zeigePruefung(r, ohneListe, eben) {
     const feld = $('pruefErgebnis');
     const zeilen = [];
@@ -935,19 +972,21 @@
     if (r.status === 'unbekannt') zeilen.push('Diese Losnummer wurde hier nicht verkauft.');
     else if (r.status === 'falscherCode') zeilen.push('Der Prüfcode passt nicht zu dieser Losnummer.');
     else if (r.status === 'storno') zeilen.push('Dieses Los wurde storniert.');
-    else if (r.los.erg !== T.GETRAENK && r.los.erg !== T.TOPF) zeilen.push('Los aus einem Testlauf vor der Umstellung – gilt nicht mehr.');
+    else if (r.los.erg !== T.GETRAENK && r.los.erg !== T.TOPF && r.los.erg !== T.SOFORT) zeilen.push('Los aus einem Testlauf vor der Umstellung – gilt nicht mehr.');
     else {
+      const gewinn = r.sofort || !!r.gewinn;
       getraenkOffen = !r.los.aus;
-      gewinnOffen = !!r.gewinn && !r.los.gew;
+      gewinnOffen = gewinn && !r.los.gew;
       // Der Gewinn steht oben: Wer nach der Ziehung kommt, hat sein Getränk meist längst geholt.
-      if (r.gewinn) {
+      if (gewinn) {
         const p = preisVon(r.gewinn);
-        const name = p ? p.name : r.gewinn;
-        if (gewinnOffen) zeilen.push('Gewinn aus der Ziehung: ' + name + '. Noch nicht übergeben.');
-        else if (eben === 'gewinn') zeilen.push('Vermerkt: Gewinn übergeben um ' + uhrzeit(r.los.gew) + ' Uhr (' + name + ').');
-        else zeilen.push('Achtung: Der Gewinn (' + name + ') wurde schon übergeben, am ' + wann(r.los.gew) + ' Uhr.');
+        const name = r.sofort ? SOFORT_NAME : p ? p.name : r.gewinn;
+        const art = r.sofort ? 'Sofortgewinn' : 'Gewinn';
+        if (gewinnOffen) zeilen.push((r.sofort ? 'Sofortgewinn: ' : 'Gewinn aus der Ziehung: ') + name + '. Noch nicht übergeben.');
+        else if (eben === 'gewinn') zeilen.push('Vermerkt: ' + art + ' übergeben um ' + uhrzeit(r.los.gew) + ' Uhr (' + name + ').');
+        else zeilen.push('Achtung: Der ' + art + ' (' + name + ') wurde schon übergeben, am ' + wann(r.los.gew) + ' Uhr.');
       }
-      if (getraenkOffen) zeilen.push((r.gewinn ? 'Dazu ein' : 'Ein') + ' Getränk (' + GETRAENK_TEXT + '). Noch nicht ausgegeben.');
+      if (getraenkOffen) zeilen.push((gewinn ? 'Dazu ein' : 'Ein') + ' Getränk (' + GETRAENK_TEXT + '). Noch nicht ausgegeben.');
       else if (eben === 'getraenk') zeilen.push('Vermerkt: Getränk ausgegeben um ' + uhrzeit(r.los.aus) + ' Uhr (Los Nr. ' + T.nrText(r.los.nr) + ').');
       else zeilen.push((gewinnOffen || eben ? 'Das' : 'Achtung: Das') + ' Getränk zu diesem Los wurde schon ausgegeben, am ' + wann(r.los.aus) + ' Uhr.');
       if (!r.gewinn && r.los.erg === T.TOPF) zeilen.push('Das Los liegt auch im Preistopf. Es wurde nicht gezogen.');
@@ -1014,7 +1053,14 @@
     setze('fLosSeite', config.losSeite);
     $('quoteText').textContent = 'Ein Getränk (' + GETRAENK_TEXT + ') gibt es zu jedem Los. Von 100 Losen sind ' + zahl(config.quoteGetraenk)
       + ' nur ein Getränk, ' + zahl(100 - config.quoteGetraenk) + ' liegen zusätzlich im Preistopf. Die neue Quote gilt ab dem nächsten Los.';
-    $('preisListe').replaceChildren(...T.preisListe(PREISE).map((name) => el('li', '', name)));
+    $('preisListe').replaceChildren(...T.preisListe(PREISE, SOFORT).map((name) => el('li', '', name)));
+    $('sofortText').hidden = !SOFORT;
+    if (SOFORT) {
+      $('sofortText').textContent = 'Sofortgewinn: ' + T.sofortText(PREISE, SOFORT) + ' Die gemeinsame Liste teilt sie den Verkaufsgeräten zu; '
+        + 'das Los zeigt dann „Sofortgewinn“ statt Getränk oder Preistopf. Bisher aufgerubbelt: ' + zahl(T.sofortGewonnen(stand)) + ' von ' + SOFORT.anzahl + '. '
+        + 'Was bis zur Ziehung übrig ist, wird aus dem Preistopf gezogen.'
+        + (sync ? '' : ' Ohne gemeinsame Liste gibt es keinen Sofortgewinn.');
+    }
 
     $('losSeiteText').textContent = nurDiesesGeraet()
       ? 'Die App läuft gerade unter „localhost“. Handys erreichen diese Adresse nicht – zum Testen die App über die Netzwerkadresse dieses Rechners öffnen oder hier eine Adresse eintragen.'

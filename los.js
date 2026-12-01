@@ -70,6 +70,9 @@
     return p ? p.name : 'Ein Preis';
   };
   const GETRAENK = 'Glühwein oder Schnaitl Bier';
+  // Sofortgewinn: ein Preis, der nicht gezogen, sondern gleich aufgerubbelt wird (daten.js "sofort").
+  const SOFORT = DATEN.sofort && PREISE.some((p) => p.id === DATEN.sofort.preis) ? DATEN.sofort : null;
+  const sofortName = SOFORT ? PREISE.find((p) => p.id === SOFORT.preis).name : 'Ein Preis';
   const merkKeyVon = (l) => 'tombola.los.' + l.nr + '-' + l.pruef;
   const merkKey = merkKeyVon(los);
   const gemerkt = (() => { try { return localStorage.getItem(merkKey); } catch (e) { return null; } })();
@@ -134,8 +137,10 @@
       return kasten;
     }
     const getraenk = paket.lose.filter((l) => l.erg === T.GETRAENK).length;
-    const topf = n - getraenk;
+    const sofort = paket.lose.filter((l) => l.erg === T.SOFORT).length;
+    const topf = n - getraenk - sofort;
     const teile = [];
+    if (sofort) teile.push(sofort + ' × Sofortgewinn');
     if (getraenk) teile.push(getraenk + ' × Getränk');
     if (topf) teile.push(topf + ' × im Preistopf');
     kasten.append(
@@ -146,7 +151,7 @@
   }
 
   // ---------- Inhalte je nach Ergebnis ----------
-  // Es gibt zwei Arten von Losen: ein Getränk (Glühwein oder Schnaitl Bier) oder ein Los im Preistopf.
+  // Es gibt drei Arten von Losen: ein Getränk (Glühwein oder Schnaitl Bier), ein Los im Preistopf oder ein Sofortgewinn.
   // Auch zum Los im Preistopf gibt es ein Getränk – das zeigt ein kleines Feld direkt unter dem Ergebnis ("dazu").
   // "stufe" legt fest, wie groß nach dem Rubbeln gefeiert wird:
   // still (nach der Ziehung nicht gezogen), klein (Getränk), gross (im Preistopf), haupt (bei der Ziehung gezogen).
@@ -158,6 +163,14 @@
       return {
         doppel: true, stufe: 'klein', gewinn: true, dach: 'Gewonnen', gross: 'Ein Getränk', klein: GETRAENK,
         text: ['Du hast die Wahl: ein Glühwein oder ein Schnaitl Bier. Das geht aufs Haus – hol dir dein Getränk gleich am Stand.', beleg]
+      };
+    }
+    if (status === 'sofort') {
+      // Gleich gewonnen, ohne Ziehung. Das Los liegt nicht im Preistopf; ein Getränk gibt es wie zu jedem Los.
+      return {
+        motiv: 'stern-gold', stufe: 'haupt', gewinn: true, dach: 'Sofortgewinn', gross: sofortName,
+        text: ['Herzlichen Glückwunsch! ' + (DATEN.sofortAbholung || 'Hol deinen Gewinn am Stand ab.'), beleg,
+          'Dazu bekommst du ein Getränk: einen Glühwein oder ein Schnaitl Bier.'], dazu: true
       };
     }
     if (status === 'gewonnen') {
@@ -180,7 +193,7 @@
       text: ['Dein Los ' + nr + ' nimmt an der Ziehung teil. ' + DATEN.ziehung,
         'Dazu bekommst du ein Getränk: einen Glühwein oder ein Schnaitl Bier. Hol es dir gleich am Stand und zeig dort dieses Los.'],
       dazu: true,
-      liste: { titel: 'Diese Preise werden gezogen:', punkte: T.preisListe(PREISE) }
+      liste: { titel: 'Diese Preise werden gezogen:', punkte: T.preisListe(PREISE, SOFORT), hinweis: T.sofortText(PREISE, SOFORT) }
     };
   }
 
@@ -189,10 +202,12 @@
   // Vorname, Nachname und der Text lassen sich vorher ändern. Sie stehen nur in der Nachricht:
   // Die Seite legt sie nirgends ab und schickt sie nirgends hin.
   function kontaktKasten(status, datei) {
-    if (status !== 'imTopf' && status !== 'gewonnen') return null;
+    if (status !== 'imTopf' && status !== 'gewonnen' && status !== 'sofort') return null;
     const losText = 'Los ' + nr + ', Prüfcode ' + los.pruef;
-    const gewonnen = status === 'gewonnen';
-    const vorschlag = gewonnen
+    const gewonnen = status !== 'imTopf';
+    const vorschlag = status === 'sofort'
+      ? 'Ich habe bei der ' + DATEN.titel + ' einen Sofortgewinn aufgerubbelt: ' + sofortName + '.\n' + losText + '.\nWie komme ich zu meinem Gewinn?'
+      : gewonnen
       ? 'Mein Los wurde bei der ' + DATEN.titel + ' gezogen: ' + gewinnName(datei) + '.\n' + losText + '.\nWie komme ich zu meinem Gewinn?'
       : losText + ', im Preistopf der ' + DATEN.titel + '.\nBitte verständigt mich, wenn mein Los gezogen wird.';
     const betreff = DATEN.titel + ': Los ' + nr;
@@ -246,7 +261,7 @@
 
   // Der QR-Code steht auch am offenen Los, nicht nur am gespeicherten Bild: So scannt der Stand immer gleich.
   function qrKasten(status) {
-    if (status !== 'getraenk' && status !== 'imTopf' && status !== 'gewonnen') return null;
+    if (status !== 'getraenk' && status !== 'imTopf' && status !== 'gewonnen' && status !== 'sofort') return null;
     let svg;
     try { svg = window.QR.svg(losAdresse); } catch (e) { return null; }
     const kasten = el('div', 'kontakt vorzeigen');
@@ -255,7 +270,7 @@
     const worte = el('div');
     worte.append(
       el('h2', '', 'Am Stand vorzeigen'),
-      el('p', '', status === 'gewonnen'
+      el('p', '', status === 'gewonnen' || status === 'sofort'
         ? 'Wir scannen diesen QR-Code, bevor du deinen Gewinn bekommst – und dein Getränk, falls du es noch nicht geholt hast.'
         : 'Wir scannen diesen QR-Code, bevor du dein Getränk bekommst. Jedes Los gilt für ein Getränk.')
     );
@@ -377,7 +392,8 @@
     c.setLineDash([]);
 
     // Wofür das Los gilt
-    const gewonnen = status === 'gewonnen';
+    const sofort = status === 'sofort';
+    const gewonnen = status === 'gewonnen' || sofort;
     const mitte = (text, yy) => c.fillText(text, B / 2, yy);
     c.textAlign = 'center';
     let y = ky + 170 + 110;
@@ -441,8 +457,8 @@
     } else {
       c.fillStyle = '#B8191F';
       c.font = block(34, 700);
-      mitte((gewonnen ? 'Dein Los wurde gezogen' : 'Dein Los liegt im').toUpperCase(), y);
-      const name = gewonnen ? gewinnName(datei) : 'Preistopf';
+      mitte((sofort ? 'Sofortgewinn' : gewonnen ? 'Dein Los wurde gezogen' : 'Dein Los liegt im').toUpperCase(), y);
+      const name = sofort ? sofortName : gewonnen ? gewinnName(datei) : 'Preistopf';
       gr = 88;
       c.font = block(gr);
       let zeilen = umbrechen(c, name, kb - 120);
@@ -451,7 +467,8 @@
       y += 30;
       zeilen.forEach((z) => { y += gr * 1.12; mitte(z, y); });
       const frist = datei && datei.abholfrist ? ' Abholung: ' + datei.abholfrist + '.' : '';
-      const info = gewonnen ? 'Herzlichen Glückwunsch! Hol deinen Gewinn am Stand ab.' + frist : DATEN.ziehung;
+      const info = sofort ? (DATEN.sofortAbholung || 'Hol deinen Gewinn am Stand ab.')
+        : gewonnen ? 'Herzlichen Glückwunsch! Hol deinen Gewinn am Stand ab.' + frist : DATEN.ziehung;
       c.font = block(34, 500);
       c.fillStyle = '#3A456F';
       y += 34;
@@ -511,7 +528,7 @@
   }
 
   function speicherKasten(status, datei) {
-    if (status !== 'getraenk' && status !== 'imTopf' && status !== 'gewonnen') return null;
+    if (status !== 'getraenk' && status !== 'imTopf' && status !== 'gewonnen' && status !== 'sofort') return null;
     const kasten = el('div', 'kontakt');
     kasten.append(
       el('h2', '', 'Heb dein Los gut auf'),
@@ -579,6 +596,7 @@
       ul.append(...i.liste.punkte.map((punkt) => el('li', '', punkt)));
       const kasten = el('div', 'im-topf');
       kasten.append(el('p', '', i.liste.titel), ul);
+      if (i.liste.hinweis) kasten.append(el('small', 'sofort-hinweis', 'Sofortgewinn: ' + i.liste.hinweis));
       details.append(kasten);
     }
     // Das Getränk zum Los im Preistopf: Das Feld schließt direkt unten ans Ergebnis an. Sichtbar wird es erst beim Aufdecken.

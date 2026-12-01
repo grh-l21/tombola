@@ -20,6 +20,12 @@
     // Adresse der gemeinsamen Liste für mehrere Verkaufsgeräte (das Programm im Ordner "ablage", bei Cloudflare).
     // Leer = jedes Gerät verkauft nur für sich.
     ablage: 'https://tombola-ablage.tombola-ablage.workers.dev',
+    // Sofortgewinn: Diese Stücke eines Preises werden nicht gezogen, sondern gleich aufgerubbelt – verteilt auf die ersten Lose.
+    // Zugeteilt werden sie von der gemeinsamen Liste (ablage/worker.js); dort stehen dieselben zwei Zahlen, beide müssen gleich bleiben.
+    // Ohne gemeinsame Liste gibt es keinen Sofortgewinn. Was bis zur Ziehung niemand aufgerubbelt hat, wird aus dem Preistopf gezogen.
+    sofort: { preis: 'earbuds', anzahl: 16, lose: 250 },
+    // Steht am Los mit Sofortgewinn: wo und wann er abzuholen ist.
+    sofortAbholung: 'Hol deinen Gewinn am Glühweinstand ab: von Donnerstag, 17., bis Samstag, 19. Dezember.',
     preise: [
       { id: 'hotel',    name: 'Hotelgutschein – 2 Übernachtungen (kontor Boutiquehotel – Tirol)', ziehungen: 1 },
       { id: 'pool',     name: 'Poolroboter Cosmy One by BWT',            ziehungen: 1 },

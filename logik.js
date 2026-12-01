@@ -1,9 +1,10 @@
 // Los-Logik ohne Bildschirm: auslosen, Link bauen und lesen, ziehen, sichern.
 // Läuft im Browser (window.Tombola) und in den Tests (require).
 (function (root) {
-  // Es gibt zwei Arten von Losen:
+  // Es gibt drei Arten von Losen:
   const GETRAENK = 'G';      // ein Getränk am Stand: Glühwein oder Schnaitl Bier, der Kunde wählt
   const TOPF = 'T';          // das Los liegt im Preistopf, aus dem bei der Ziehung alle Preise gezogen werden
+  const SOFORT = 'E';        // Sofortgewinn zum Aufrubbeln (die Earbuds, siehe daten.js "sofort") – dazu ein Getränk, nicht im Preistopf
   // Ohne I, O, 0 und 1 – die verwechselt man beim Vorlesen.
   const CODE_ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const CODE_LAENGE = 4;
@@ -99,24 +100,58 @@
     return blockAnfang(geraet, k);
   }
 
-  function verkaufen(stand, config, rand01, jetzt, geraet) {
+  // gut = so viele Sofortgewinne darf dieses Gerät gerade vergeben (siehe sofortGut). Hat es einen gut, gewinnt dieses Los.
+  function verkaufen(stand, config, rand01, jetzt, geraet, gut) {
     const nr = naechsteNr(geraet || 1, stand.lose);
-    const los = { nr, t: jetzt, preis: config.preis, erg: auslosen(config, rand01), pruef: pruefcode(rand01) };
+    const los = { nr, t: jetzt, preis: config.preis, erg: gut > 0 ? SOFORT : auslosen(config, rand01), pruef: pruefcode(rand01) };
     stand.lose.push(los);
     return los;
+  }
+
+  // ---------- Sofortgewinn ----------
+  // Die gemeinsame Liste teilt die Sofortgewinne zu: Sie sagt jedem Gerät beim Abgleich, wie viele ihm in dieser Runde
+  // bisher zugeteilt sind (sync.sofort). Was davon noch nicht in einem eigenen Los steckt, hat das Gerät gut –
+  // sein nächstes Los gewinnt, auch ohne Empfang. Ein storniertes Los hat seine Zuteilung trotzdem verbraucht.
+  // Ohne gemeinsame Liste und nach Beginn der Ziehung gibt es keinen Sofortgewinn mehr.
+  const ziehungBegonnen = (stand) => [stand.ziehung, stand.verfallen]
+    .some((listen) => Object.values(listen || {}).some((liste) => liste.length > 0));
+  function sofortGut(sync, stand) {
+    if (!sync || !(sync.sofort > 0) || ziehungBegonnen(stand)) return 0;
+    const vergeben = stand.lose.filter((l) => l.erg === SOFORT && besitzer(l.nr) === sync.geraet).length;
+    return Math.max(0, sync.sofort - vergeben);
+  }
+  // So viele Sofortgewinne sind aufgerubbelt und gelten (ohne stornierte Lose).
+  const sofortGewonnen = (stand) => stand.lose.filter((l) => l.erg === SOFORT && !l.storno).length;
+
+  // Die Preise, wie sie bei der Ziehung gelten: Vom Sofortgewinn-Preis wird nur gezogen, was niemand aufgerubbelt hat.
+  // Kommt nach der Ziehung noch ein Sofortgewinn dazu (ein Gerät war lange ohne Empfang), bleiben die gezogenen Lose gültig.
+  function preiseZurZiehung(preise, sofort, stand) {
+    if (!sofort) return preise;
+    return preise.map((p) => (p.id !== sofort.preis ? p
+      : { ...p, ziehungen: Math.max(sofort.anzahl - sofortGewonnen(stand), gueltigGezogene(stand, p.id).length, 0) }));
+  }
+  // Der Hinweis am Los und in der Stand-App.
+  function sofortText(preise, sofort) {
+    const p = sofort && preise.find((e) => e.id === sofort.preis);
+    return p ? 'In den ersten ' + sofort.lose + ' Losen stecken ' + sofort.anzahl + ' × ' + p.name + ' zum Aufrubbeln.' : '';
   }
 
   // Mehrere Lose in einem Zug: Jedes wird eigens ausgelost, alle tragen dieselbe Uhrzeit – daran sind sie später
   // als zusammen verkauft zu erkennen. Entweder werden alle verkauft oder keines.
   const PAKET_MIN = 2;
   const PAKET_MAX = 10;
-  function verkaufenMehrere(stand, config, rand01, jetzt, geraet, anzahl) {
+  function verkaufenMehrere(stand, config, rand01, jetzt, geraet, anzahl, gut) {
     if (!Number.isInteger(anzahl) || anzahl < PAKET_MIN || anzahl > PAKET_MAX) {
       throw new Error('Auf einmal gehen ' + PAKET_MIN + ' bis ' + PAKET_MAX + ' Lose.');
     }
     const probe = { lose: stand.lose.slice() };
     const neu = [];
-    for (let i = 0; i < anzahl; i++) neu.push(verkaufen(probe, config, rand01, jetzt, geraet));   // wirft, wenn der Nummernbereich voll ist
+    let rest = gut > 0 ? gut : 0;
+    for (let i = 0; i < anzahl; i++) {
+      const los = verkaufen(probe, config, rand01, jetzt, geraet, rest);   // wirft, wenn der Nummernbereich voll ist
+      if (los.erg === SOFORT) rest--;
+      neu.push(los);
+    }
     stand.lose.push(...neu);
     return neu;
   }
@@ -146,9 +181,9 @@
     return basis.split('#')[0] + '#' + los.nr + '-' + los.erg + '-' + los.pruef;
   }
 
-  // Der Link nennt Nummer, Art (G oder T) und Prüfcode. Lose der früheren Arten gelten nicht mehr.
+  // Der Link nennt Nummer, Art (G, T oder E) und Prüfcode. Lose der früheren Arten gelten nicht mehr.
   function linkLesen(hash) {
-    const m = /^#?(\d{1,6})-([GT])-([A-Z2-9]{4})$/.exec(String(hash || ''));
+    const m = /^#?(\d{1,6})-([GTE])-([A-Z2-9]{4})$/.exec(String(hash || ''));
     if (!m) return null;
     const nr = Number(m[1]);
     if (nr < 1) return null;
@@ -178,7 +213,7 @@
     if (teile.length > LINK_MAX) return null;
     const lose = [];
     for (const teil of teile) {
-      const m = /^(?:(\d{1,6})-)?([GT])-([A-Z2-9]{4})$/.exec(teil);
+      const m = /^(?:(\d{1,6})-)?([GTE])-([A-Z2-9]{4})$/.exec(teil);
       if (!m) return null;
       const davor = lose.length ? lose[lose.length - 1].nr : 0;
       const nr = m[1] ? Number(m[1]) : davor + 1;
@@ -284,13 +319,16 @@
   // Was die Los-Seite zeigt.
   function losStatus(los, datei) {
     if (los.erg === GETRAENK) return 'getraenk';
+    if (los.erg === SOFORT) return 'sofort';
     if (losGewinn(los, datei)) return 'gewonnen';
     return datei && datei.abgeschlossen ? 'nichtGezogen' : 'imTopf';
   }
 
   // Was im Preistopf liegt, zum Aufzählen: jeder Preis einmal, mehrfache mit Anzahl.
-  function preisListe(preise) {
-    return preise.map((p) => (p.ziehungen > 1 ? p.ziehungen + ' × ' + p.name : p.name));
+  // Vom Sofortgewinn-Preis steht vorher nicht fest, wie viele übrig bleiben.
+  function preisListe(preise, sofort) {
+    return preise.map((p) => (sofort && p.id === sofort.preis ? p.name + ' – alle, die bis dahin niemand aufgerubbelt hat'
+      : p.ziehungen > 1 ? p.ziehungen + ' × ' + p.name : p.name));
   }
 
   // Die Nachricht, mit der ein Kunde dem Verein sein Los schickt: sein Text, darunter Vorname und Nachname.
@@ -325,12 +363,12 @@
     if (!los) return { status: 'unbekannt' };
     if (los.pruef !== String(pruef || '').trim().toUpperCase()) return { status: 'falscherCode' };
     if (los.storno) return { status: 'storno', los };
-    return { status: 'ok', los, gewinn: gewinnVon(stand, los.nr) };
+    return { status: 'ok', los, gewinn: gewinnVon(stand, los.nr), sofort: los.erg === SOFORT };
   }
 
   // Etwas wurde übergeben: einmal vermerken, mit Uhrzeit. So fällt auf, wenn dasselbe Los zweimal kommt.
   // Jedes Los hat zwei Vermerke: "aus" fürs Getränk (das gibt es zu jedem Los, auch zum Topflos)
-  // und "gew" für den Gewinn aus der Ziehung. was = 'gewinn' vermerkt den Gewinn, sonst das Getränk.
+  // und "gew" für den Gewinn aus der Ziehung oder den Sofortgewinn. was = 'gewinn' vermerkt den Gewinn, sonst das Getränk.
   function ausgeben(stand, nr, jetzt, was) {
     const feld = was === 'gewinn' ? 'gew' : 'aus';
     const los = stand.lose.find((l) => l.nr === Number(nr));
@@ -352,6 +390,7 @@
       heute: gueltig.filter((l) => tagVon(l.t) === heute).length,
       getraenk: gueltig.filter((l) => l.erg === GETRAENK).length,
       topf: gueltig.filter((l) => l.erg === TOPF).length,
+      sofort: gueltig.filter((l) => l.erg === SOFORT).length,
       storniert: stand.lose.length - gueltig.length,
       einnahmen: gueltig.reduce((s, l) => s + (Number(l.preis) || 0), 0)
     };
@@ -464,6 +503,7 @@
       // codeV zählt, wie oft der Team-Code erneuert wurde; codeAlt = dieses Gerät kennt nur einen früheren Code.
       raum: beitritt.raum, schluessel: beitritt.schluessel, codeV: beitritt.codeV || 0, codeAlt: false,
       cursor: 0, ziehungV: 0, configV: 0, kontakt: 0, geraete: [],
+      sofort: 0,   // so viele Sofortgewinne hat die Liste diesem Gerät in dieser Runde zugeteilt
       offen: {
         lose: eigene.map((l) => l.nr),
         storno: eigene.filter((l) => l.storno).map((l) => l.nr),
@@ -533,6 +573,7 @@
     const gew = gewOffen(sync).filter((nr) => !spaeter.includes(nr)).slice(0, PAKET);
     const a = {
       ...abgleichWer(sync), epoche: sync.epoche, seit: sync.cursor,
+      sofort: 1,   // diese App kennt den Sofortgewinn – nur solche Geräte bekommen einen zugeteilt
       lose: paket.filter((nr) => nachNr.has(nr)).map((nr) => {
         const { t, preis, erg, pruef } = nachNr.get(nr);
         return { nr, t, preis, erg, pruef };
@@ -604,6 +645,8 @@
       if (!da) stand.lose.push(l);
       else {
         if (l.storno) da.storno = true;
+        // Die Art des Loses legt die Liste fest: Ein Sofortgewinn, hinter dem keine Zuteilung steht, ist dort ein Getränke-Los.
+        if (typeof l.erg === 'string' && l.erg !== da.erg) da.erg = l.erg;
         // Der bei der Ablage zuerst angekommene Vermerk gilt auf allen Geräten – auch vor einem eigenen, noch nicht abgegebenen.
         if (l.aus) da.aus = l.aus;
         if (l.gew) da.gew = l.gew;
@@ -638,6 +681,9 @@
     }
     // Hat der Admin den Team-Code an einem anderen Gerät erneuert, gilt der hier gemerkte nicht mehr zum Beitreten.
     if (typeof antwort.codeV === 'number') sync.codeAlt = antwort.codeV !== (sync.codeV || 0);
+    // Sofortgewinn: Die Liste nennt, was diesem Gerät in dieser Runde zugeteilt ist. Mit einer neuen Runde beginnt das von vorn.
+    if (Number.isInteger(antwort.sofort)) sync.sofort = antwort.sofort;
+    else if (!aktuell) sync.sofort = 0;
     sync.cursor = antwort.cursor;
     sync.kontakt = jetzt;
     sync.geraete = antwort.geraete;
@@ -649,11 +695,13 @@
     standLeeren(stand);
     sync.epoche = epoche;
     sync.cursor = 0;
+    sync.sofort = 0;
     sync.offen = { lose: [], storno: [], aus: [], gew: [], ziehung: 0, config: sync.offen.config };
   }
 
   const api = {
-    GETRAENK, TOPF, STANDARD_CONFIG,
+    GETRAENK, TOPF, SOFORT, STANDARD_CONFIG,
+    sofortGut, sofortGewonnen, preiseZurZiehung, sofortText,
     configPruefen, leererStand, standPruefen,
     auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, PAKET_MIN, PAKET_MAX, stornieren,
     nrText, losLink, linkLesen, paketLink, paketLesen, pruefLink, pruefLinkLesen,
