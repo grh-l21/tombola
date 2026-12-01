@@ -164,6 +164,14 @@
       .sort((a, b) => a.nr - b.nr);
   }
 
+  // Was ein Kunde ohne Handy von mehreren Losen auf einen Zettel braucht: Nummer und Prüfcode der Lose im Preistopf
+  // und der Sofortgewinne. Zu einem reinen Getränke-Los braucht er nichts.
+  function paketMitgeben(lose) {
+    return (lose || [])
+      .filter((l) => !l.storno && (l.erg === TOPF || l.erg === SOFORT))
+      .map((l) => ({ nr: l.nr, pruef: l.pruef, erg: l.erg }));
+  }
+
   // Storno geht nur, solange das Los nicht gezogen wurde.
   // Mit mehreren Geräten kann es trotzdem passieren, dass ein gezogenes Los storniert ist: wenn ein Gerät storniert,
   // bevor es von der Ziehung erfährt. Dann gilt das Storno – siehe gueltigGezogene.
@@ -766,7 +774,7 @@
     GETRAENK, TOPF, SOFORT, STANDARD_CONFIG,
     sofortGut, sofortGewonnen, preiseZurZiehung, sofortText,
     configPruefen, leererStand, standPruefen,
-    auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, PAKET_MIN, PAKET_MAX, stornieren,
+    auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, paketMitgeben, PAKET_MIN, PAKET_MAX, stornieren,
     nrText, rubbelStand, losSeite, losLink, linkLesen, paketLink, paketLesen, vorzeigeLink, vorzeigeLesen, pruefLink, pruefLinkLesen,
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
     gewinnerDatei, losGewinn, losStatus, preisListe, losNachricht, kontaktLinks, losPruefen, ausgeben, statistik, rangliste, boardLose,

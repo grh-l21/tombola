@@ -440,35 +440,13 @@
     feld.replaceChildren(el('span', '', 'Ergebnisse zeigen'), el('small', '', 'für den Ausschank oder wenn kein Handy da ist'));
     $('pAus').hidden = true;
     hauptknopf($('pAus'), $('pFertig'));
-    paketListe();
     $('paketDialog').showModal();
     $('paketDialog').scrollTop = 0;   // beim Wieder-Öffnen steht der QR-Code oben, nicht die Stelle von vorhin
     $('pFertig').focus();
   }
 
-  // Die Lose des Pakets: Antippen zeigt ein Los einzeln (eigener QR-Code, einzeln stornieren).
-  function paketListe() {
-    const p = offenesPaket;
-    $('pListe').replaceChildren(...p.lose.map((los) => {
-      const li = el('li');
-      const knopf = el('button', 'eintrag');
-      knopf.type = 'button';
-      knopf.setAttribute('aria-label', 'Los Nr. ' + T.nrText(los.nr) + ' einzeln zeigen');
-      knopf.append(el('span', 'nr ziffern', 'Nr. ' + T.nrText(los.nr)));
-      if (p.offen) {
-        knopf.append(
-          el('span', 'zeit ziffern', los.pruef),
-          ergFeld(los)
-        );
-      } else {
-        knopf.append(el('span', 'erg', 'einzeln zeigen'));
-      }
-      knopf.addEventListener('click', () => { $('paketDialog').close(); zeigeLos(los); });
-      li.append(knopf);
-      return li;
-    }));
-  }
-
+  // Das Fenster zeigt die Lose nicht einzeln: Der Kunde hat sie am Handy, und unter „Zuletzt verkauft“ stehen sie auch.
+  // Nach „Ergebnisse zeigen“ steht nur da, was ein Kunde ohne Handy auf einem Zettel mitbekommt.
   function paketErgebnis() {
     const p = offenesPaket;
     const feld = $('pErgebnis');
@@ -478,6 +456,15 @@
     const offen = p.lose.filter((l) => !l.aus).length;
     feld.className = 'verdeckt offen gewinn';
     feld.dataset.art = 'paket';
+    const mitgeben = T.paketMitgeben(p.lose);
+    const zettel = el('span', 'zettel');
+    zettel.append(...mitgeben.map((los) => {
+      const zeile = el('span', 'ziffern');
+      zeile.append(el('b', '', 'Nr. ' + T.nrText(los.nr)), el('span', '', 'Prüfcode ' + los.pruef));
+      // Dass die Lose im Preistopf liegen, steht schon darüber – eigens benannt wird nur der Sofortgewinn.
+      if (los.erg === T.SOFORT) zeile.append(el('span', 'art', 'Sofortgewinn'));
+      return zeile;
+    }));
     const getraenk = !offen ? 'Alle Getränke sind ausgegeben.'
       : offen < n ? 'Noch ' + zahl(offen) + (offen === 1 ? ' Getränk' : ' Getränke') + ' auszugeben.'
       : GETRAENK_TEXT + ' – jetzt ausgeben.';
@@ -485,23 +472,26 @@
       el('span', 'block', zahl(n) + ' Getränke'),
       ...(sofortZahl ? [el('small', 'sofort-zeile', (sofortZahl === 1 ? 'Ein Los ist ein Sofortgewinn: ' : zahl(sofortZahl) + ' Lose sind Sofortgewinne: ') + SOFORT_NAME + '.')] : []),
       el('small', '', topf ? zahl(topf) + (topf === 1 ? ' Los liegt' : ' Lose liegen') + ' im Preistopf – Losnummer und Prüfcode mitgeben.' : 'Kein Los im Preistopf.'),
+      ...(mitgeben.length ? [zettel] : []),
       el('small', 'aus-text', getraenk)
     );
     $('pAus').hidden = !offen;
     hauptknopf($('pAus'), $('pFertig'));
     $('pAus').textContent = offen === n ? 'Getränke ausgegeben' : zahl(offen) + (offen === 1 ? ' Getränk ausgegeben' : ' Getränke ausgegeben');
-    paketListe();
   }
 
   $('pErgebnis').addEventListener('click', () => {
     if (!offenesPaket || offenesPaket.offen) return;
     offenesPaket.offen = true;
     paketErgebnis();
-    // Am Handy rückt das Ergebnis nach oben, damit darunter auch die Liste der Lose zu sehen ist.
+    // Wie beim einzelnen Los: Das aufgedeckte Ergebnis rückt so weit herauf, dass es ganz über den Knöpfen zu sehen ist.
     requestAnimationFrame(() => {
       const fenster = $('paketDialog');
-      const ab = $('pAnzahl').parentElement.getBoundingClientRect().top - fenster.getBoundingClientRect().top - 12;
-      if (ab > 0 && fenster.scrollHeight > fenster.clientHeight) fenster.scrollTop += ab;
+      const feld = $('pErgebnis');
+      const leiste = $('pFertig').parentElement;
+      const fest = getComputedStyle(leiste).position === 'sticky' ? leiste.getBoundingClientRect().height : 0;
+      const verdeckt = feld.getBoundingClientRect().bottom - (fenster.getBoundingClientRect().bottom - fest) + 6;
+      if (verdeckt > 0) fenster.scrollTop += verdeckt;
     });
   });
 
@@ -526,12 +516,12 @@
     if (!p) return;
     const n = p.lose.length;
     if (!await frage('Alle ' + loseText(n) + ' stornieren (Nr. ' + T.nrText(p.lose[0].nr) + ' bis ' + T.nrText(p.lose[n - 1].nr) + ')? '
-      + 'Sie zählen dann nicht mehr und nehmen an keiner Ziehung teil. Ein einzelnes Los stornieren: in der Liste antippen.', 'Alle stornieren')) return;
+      + 'Sie zählen dann nicht mehr und nehmen an keiner Ziehung teil.', 'Alle stornieren')) return;
     nachladen();
     const gezogen = p.lose.filter((los) => PREISE.some((preis) => T.gezogene(stand, preis.id).includes(los.nr)));
     if (gezogen.length) {
       await frage('Los Nr. ' + gezogen.map((l) => T.nrText(l.nr)).join(', ') + ' wurde schon gezogen und lässt sich nicht mehr stornieren. '
-        + 'Es wurde kein Los storniert. Die anderen Lose bitte einzeln stornieren.', 'OK');
+        + 'Es wurde kein Los storniert.', 'OK');
       return;
     }
     p.lose.forEach((los) => { if (T.stornieren(stand, los.nr) && sync) T.abgleichVormerken(sync, { storno: los.nr }); });
@@ -540,10 +530,8 @@
     zeichnen();
     abgleichen();
   });
-  // Öffnet sich danach ein einzelnes Los des Pakets, bleibt der Blick dort.
   $('paketDialog').addEventListener('close', () => {
     offenesPaket = null;
-    if ($('losDialog').open) return;
     zeichnen();
     $('mehrere').focus();
   });

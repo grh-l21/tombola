@@ -167,8 +167,14 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .menge-wahl output { min-width: 1.6em; text-align: center; font-weight: 800; font-size: 64px; line-height: 1; }
 .frage p.menge-summe { text-align: center; font-weight: 700; }
 .paket .qr-seite .klein-text { max-width: 26em; }
-.paket-liste { flex: none; }
-.paket-liste .eintrag { min-height: 48px; }
+/* Zettel für Kunden ohne Handy: Nummer und Prüfcode der Lose im Preistopf und der Sofortgewinne. Nur Text, nichts zum Antippen. */
+.verdeckt .zettel {
+  align-self: stretch; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 12px;
+  background: rgba(251, 243, 220, 0.1); font-weight: 600; font-size: 0.9em; text-align: left;
+}
+.verdeckt .zettel > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.verdeckt .zettel b { font-weight: 800; }
+.verdeckt .zettel .art { margin-left: auto; color: var(--f-gold-hell); }
 .verdeckt.offen[data-art="paket"] { gap: 8px; }
 
 .zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 14px; margin-top: 28px; }
