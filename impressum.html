@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10184A">
+<meta name="robots" content="noindex">
+<title>Impressum &amp; Datenschutz – Tombola</title>
+<link rel="icon" href="motive/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="motive/apple-touch-icon.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="los">
+
+<img class="zweige" src="motive/himmel.svg" alt="">
+
+<header class="los-kopf recht-kopf">
+  <p class="schwung">Glühwein-Tombola</p>
+  <h1 class="block">Impressum &amp; Datenschutz</h1>
+  <p><button class="zurueck" data-zurueck hidden><span aria-hidden="true">‹</span> Zurück</button></p>
+</header>
+
+<!-- Die Angaben zum Verein stehen nur hier. Ändert sich etwas (Obmann, Anschrift), dann in dieser Datei. -->
+<main class="karte recht">
+  <h2>Impressum</h2>
+  <p>Für diese Seite verantwortlich (Medieninhaber und Herausgeber):</p>
+  <address>
+    <b>Vöcklabrucker Tafelrunde zur Unterstützung hilfsbedürftiger Kinder</b><br>
+    Anton-Heschgasse 23/1<br>
+    4840 Vöcklabruck<br>
+    Österreich
+  </address>
+  <dl>
+    <dt>Obmann</dt><dd>Gregor Höller</dd>
+    <dt>E-Mail</dt><dd><a href="mailto:info@voecklabrucker-tafelrunde.at">info@voecklabrucker-tafelrunde.at</a></dd>
+    <dt>ZVR-Zahl</dt><dd>007141251</dd>
+    <dt>Vereinszweck</dt><dd>Unterstützung hilfsbedürftiger Kinder</dd>
+    <dt>Vereinsbehörde</dt><dd>Bezirkshauptmannschaft Vöcklabruck</dd>
+  </dl>
+  <p>Diese Seite gehört zur Glühwein-Tombola des Vereins. Sie zeigt die Lose, die am Stand verkauft werden.</p>
+
+  <h2>Datenschutz</h2>
+  <p>Verantwortlich ist der Verein, der oben im Impressum steht. Fragen dazu bitte an <a href="mailto:info@voecklabrucker-tafelrunde.at">info@voecklabrucker-tafelrunde.at</a>.</p>
+
+  <h3>Dein Los</h3>
+  <ul>
+    <li>Die Seite fragt nicht nach deinem Namen, deiner Telefonnummer oder deiner E-Mail-Adresse und speichert nichts davon.</li>
+    <li>Dein Handy merkt sich, ob dein Los schon aufgerubbelt ist. Das bleibt auf deinem Handy.</li>
+    <li>Es gibt keine Cookies, keine Werbung und keine Besuchsstatistik.</li>
+  </ul>
+
+  <h3>Beim Verkauf</h3>
+  <p>Zu jedem Los speichert der Verein die Losnummer, die Uhrzeit, den Preis, das Ergebnis und ob Getränk oder Gewinn schon ausgegeben wurden. Wer das Los gekauft hat, wird nicht gespeichert.</p>
+
+  <h3>Wer Lose verkauft</h3>
+  <p>Von jedem Verkaufsgerät wird der Gerätename gespeichert, meist ein Vorname. So sieht der Verein, welches Gerät welche Lose verkauft hat. Nach Abschluss der Tombola wird die Liste gelöscht.</p>
+
+  <h3>Wenn du dein Los an den Verein schickst</h3>
+  <p>Bist du bei der Ziehung nicht dabei, kannst du dein Los per E-Mail oder WhatsApp schicken. Der Verein sieht dann deine E-Mail-Adresse oder deine Telefonnummer. Er verwendet sie nur, um dich bei einem Gewinn zu verständigen, und löscht sie nach Abschluss der Tombola. Für WhatsApp gelten zusätzlich die Regeln von WhatsApp.</p>
+
+  <h3>Technik</h3>
+  <p>Die Seite und die Losliste liegen bei Cloudflare (Cloudflare, Inc., USA). Beim Aufruf verarbeitet Cloudflare die Internet-Adresse (IP-Adresse) deines Geräts, damit die Seite ausgeliefert und vor Angriffen geschützt werden kann. Grundlage dafür ist das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
+
+  <h3>Deine Rechte</h3>
+  <p>Du kannst Auskunft, Berichtigung, Löschung oder Einschränkung verlangen und der Verarbeitung widersprechen. Schreib dazu an die E-Mail-Adresse oben. Du kannst dich auch bei der Österreichischen Datenschutzbehörde beschweren (www.dsb.gv.at).</p>
+
+  <p class="datum">Stand: Dezember 2026</p>
+  <p><button class="knopf" data-zurueck hidden>Zurück</button></p>
+</main>
+
+<script>
+// „Zurück“ gibt es nur, wenn man von einem Los oder aus der App hierher gekommen ist.
+if (history.length > 1) document.querySelectorAll('[data-zurueck]').forEach(function (k) {
+  k.hidden = false;
+  k.addEventListener('click', function () { history.back(); });
+});
+</script>
+</body>
+</html>

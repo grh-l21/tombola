@@ -731,3 +731,27 @@ dialog[open] .haken path { animation: hakenZeichnen 0.18s ease-out 0.22s forward
 .frage.admin .liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .frage.admin .liste .geraet { flex: 1 1 100%; font-weight: 700; }
 .frage.admin .liste .knopf { margin-left: auto; }
+
+/* ---------- Impressum & Datenschutz ---------- */
+/* Der kleine Link dorthin: unter dem Los, auf der Startseite und am Ende der Einstellungen. */
+.recht-link { margin-top: 18px; text-align: center; font-size: 14px; }
+.recht-link a { display: inline-block; padding: 13px 12px; color: inherit; opacity: 0.85; }
+.stand .recht-link { margin-top: 34px; color: var(--f-matt); }
+/* Die Seite selbst */
+.recht-kopf h1 { white-space: normal; font-size: 30px; line-height: 1.1; }
+.recht-kopf .zurueck {
+  min-height: 44px; margin-top: 8px; padding: 0 10px 0 0; border: 0; background: none;
+  color: var(--f-gold-hell); font-weight: 700; font-size: 16px; cursor: pointer; touch-action: manipulation;
+}
+.los .karte.recht { padding: 4px 22px 24px; font-size: 16px; overflow-wrap: break-word; }
+.recht h2 { font-weight: 800; font-size: 1.5em; line-height: 1.1; color: var(--f-rot); margin: 22px 0 8px; }
+.recht h3 { font-size: 1em; font-weight: 800; margin: 18px 0 4px; }
+.recht p, .recht ul, .recht address, .recht dl { margin-bottom: 10px; }
+.recht address { font-style: normal; }
+.recht ul { padding-left: 1.2em; }
+.recht li { margin-bottom: 4px; }
+.recht dt { color: var(--f-matt); font-size: 0.86em; }
+.recht dd { margin-bottom: 6px; }
+.recht a { color: inherit; font-weight: 700; overflow-wrap: anywhere; }
+.recht .datum { color: var(--f-matt); font-size: 0.86em; margin-top: 18px; }
+.recht .knopf { width: 100%; margin-top: 6px; }
