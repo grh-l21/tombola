@@ -293,6 +293,15 @@
     return preise.map((p) => (p.ziehungen > 1 ? p.ziehungen + ' × ' + p.name : p.name));
   }
 
+  // Die Nachricht, mit der ein Kunde dem Verein sein Los schickt: sein Text, darunter Vorname und Nachname.
+  // Die beiden Zeilen stehen immer da – wer sie am Los leer lässt, füllt sie in WhatsApp oder im Mail aus.
+  function losNachricht(text, vorname, nachname) {
+    const kurz = (w) => String(w == null ? '' : w).replace(/\s+/g, ' ').trim();
+    const zeilen = 'Vorname: ' + kurz(vorname) + '\nNachname: ' + kurz(nachname);
+    const t = String(text == null ? '' : text).trim();
+    return t ? t + '\n\n' + zeilen : zeilen;
+  }
+
   // Links, mit denen ein Kunde dem Verein sein Los schicken kann (E-Mail, WhatsApp).
   // Ohne gültige Adresse in daten.js gibt es keinen Link – und damit keinen Knopf am Los.
   function kontaktLinks(kontakt, betreff, text) {
@@ -649,7 +658,7 @@
     auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, PAKET_MIN, PAKET_MAX, stornieren,
     nrText, losLink, linkLesen, paketLink, paketLesen, pruefLink, pruefLinkLesen,
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
-    gewinnerDatei, losGewinn, losStatus, preisListe, kontaktLinks, losPruefen, ausgeben, statistik,
+    gewinnerDatei, losGewinn, losStatus, preisListe, losNachricht, kontaktLinks, losPruefen, ausgeben, statistik,
     sicherung, sicherungLesen,
     NUMMERN, besitzer, ersteNr, teamCode, codeText, codeLesen, codeTippen, teamLink, teamLinkLesen, nameSauber, nurAmGeraet, rolle, adminSetzen,
     abgleichNeu, abgleichVormerken, abgleichOffen, abgleichWer, abgleichCodeNeu, abgleichAnfrage, abgleichAntwort, abgleichGeleert

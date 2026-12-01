@@ -186,27 +186,60 @@
 
   // Wer bei der Ziehung nicht dabei ist, schickt dem Verein sein Los per E-Mail oder WhatsApp.
   // Den Knopf gibt es nur, wenn in daten.js eine Adresse des Vereins eingetragen ist.
+  // Vorname, Nachname und der Text lassen sich vorher ändern. Sie stehen nur in der Nachricht:
+  // Die Seite legt sie nirgends ab und schickt sie nirgends hin.
   function kontaktKasten(status, datei) {
     if (status !== 'imTopf' && status !== 'gewonnen') return null;
     const losText = 'Los ' + nr + ', Prüfcode ' + los.pruef;
     const gewonnen = status === 'gewonnen';
-    const nachricht = gewonnen
+    const vorschlag = gewonnen
       ? 'Mein Los wurde bei der ' + DATEN.titel + ' gezogen: ' + gewinnName(datei) + '.\n' + losText + '.\nWie komme ich zu meinem Gewinn?'
       : losText + ', im Preistopf der ' + DATEN.titel + '.\nBitte verständigt mich, wenn mein Los gezogen wird.';
-    const links = T.kontaktLinks(DATEN.kontakt, DATEN.titel + ': Los ' + nr, nachricht);
-    if (!links.length) return null;
-    const kasten = el('div', 'kontakt');
+    const betreff = DATEN.titel + ': Los ' + nr;
+    const arten = T.kontaktLinks(DATEN.kontakt, betreff, vorschlag);
+    if (!arten.length) return null;
+    const kasten = el('div', 'kontakt schicken');
     kasten.append(
       el('h2', '', gewonnen ? 'Du kannst nicht zum Stand kommen?' : 'Nicht bei der Ziehung dabei?'),
       el('p', '', gewonnen ? 'Schreib uns, dann machen wir uns die Übergabe aus.' : 'Schick uns dein Los. Wir melden uns bei dir, wenn es gezogen wird.')
     );
+    const feld = (titel, eingabe) => {
+      const f = el('label', 'feld');
+      f.append(el('span', '', titel), eingabe);
+      return f;
+    };
+    const namensFeld = (art) => {
+      const i = el('input');
+      i.type = 'text'; i.maxLength = 40; i.autocomplete = art; i.autocapitalize = 'words'; i.spellcheck = false; i.enterKeyHint = 'next';
+      return i;
+    };
+    const vorname = namensFeld('given-name'), nachname = namensFeld('family-name');
+    const text = el('textarea');
+    text.rows = 4; text.maxLength = 600; text.value = vorschlag;
+    const namen = el('div', 'namen');
+    namen.append(feld('Vorname', vorname), feld('Nachname', nachname));
+    kasten.append(namen, feld('Nachricht (kannst du ändern)', text));
+
     const knoepfe = el('div', 'knoepfe');
-    links.forEach((l, n) => {
-      const a = el('a', 'knopf' + (n === 0 ? ' rot' : ''), l.art === 'mail' ? 'Per E-Mail schicken' : 'Per WhatsApp schicken');
-      a.href = l.href;
+    const knopf = arten.map((l, n) => {
+      const a = el('a', 'knopf' + (n === 0 ? ' rot' : ''));
+      if (l.art === 'whatsapp') {
+        const bild = el('img');
+        bild.src = 'motive/whatsapp.png'; bild.alt = ''; bild.width = 26; bild.height = 26;
+        a.append(bild);
+      }
+      a.append(el('span', '', l.art === 'mail' ? 'Per E-Mail schicken' : 'Per WhatsApp schicken'));
       if (l.art !== 'mail') { a.target = '_blank'; a.rel = 'noopener'; }
       knoepfe.append(a);
+      return a;
     });
+    // Die Knöpfe sind echte Links: Bei jeder Änderung bekommen sie den aktuellen Text.
+    const verlinken = () => {
+      const links = T.kontaktLinks(DATEN.kontakt, betreff, T.losNachricht(text.value, vorname.value, nachname.value));
+      knopf.forEach((a, n) => { a.href = links[n].href; });
+    };
+    [vorname, nachname, text].forEach((e) => e.addEventListener('input', verlinken));
+    verlinken();
     kasten.append(knoepfe, el('small', '', 'Deine Nachricht verwenden wir nur, um dich wegen deines Loses zu erreichen, und löschen sie danach.'));
     return kasten;
   }

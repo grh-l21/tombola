@@ -457,8 +457,20 @@ body.los::after {
 .kontakt { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; border: 1.5px solid var(--f-linie); border-radius: 14px; background: var(--f-papier); }
 .kontakt h2 { font-size: 1.02em; font-weight: 800; line-height: 1.25; }
 .kontakt .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
-.kontakt .knopf { flex: 1 1 auto; min-height: 48px; text-decoration: none; font-size: 0.94em; }
+.kontakt .knopf { flex: 1 1 auto; min-height: 48px; text-decoration: none; font-size: 0.94em; text-align: center; }
 .kontakt small { font-size: 0.84em; line-height: 1.35; color: var(--f-matt); }
+.kontakt .knopf img { width: 26px; height: 26px; flex: none; }
+/* Vorname, Nachname und der Text der Nachricht – alles lässt sich vor dem Schicken ändern. */
+.kontakt .namen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+.kontakt .feld { min-width: 0; }
+.kontakt .feld input, .kontakt .feld textarea {
+  width: 100%; min-height: 48px; padding: 0.55em 0.7em;
+  border: 2px solid var(--f-nacht); border-radius: 10px; background: #fff; color: var(--f-nacht);
+  font: inherit; font-size: 16px; font-weight: 400; line-height: 1.35;
+}
+.kontakt .feld textarea { display: block; resize: vertical; min-height: 7.2em; }
+.kontakt .feld textarea:focus-visible { outline: 3px solid var(--f-fokus); outline-offset: 3px; }
+@media (max-width: 345px) { .kontakt .namen { grid-template-columns: 1fr; } }
 /* QR-Code am offenen Los: Der Stand scannt ihn, bevor er ein Getränk oder einen Preis ausgibt. */
 .kontakt.vorzeigen { align-items: center; text-align: center; gap: 10px; }
 .kontakt.vorzeigen .qr { width: 176px; padding: 8px; border-radius: 12px; }
