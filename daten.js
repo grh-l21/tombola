@@ -22,6 +22,7 @@
     ablage: 'https://tombola-ablage.tombola-ablage.workers.dev',
     preise: [
       { id: 'hotel',    name: 'Hotelgutschein – 2 Übernachtungen (kontor Boutiquehotel – Tirol)', ziehungen: 1 },
+      { id: 'pool',     name: 'Poolroboter Cosmy One by BWT',            ziehungen: 1 },
       { id: 'ski',      name: 'Fischer Ski – The Curv GT 76',            ziehungen: 1 },
       { id: 'reifen',   name: '400 € Reifengutschein von RWA',           ziehungen: 1 },
       { id: 'gastro',   name: 'Gastrogutschein',                         ziehungen: 3 },
