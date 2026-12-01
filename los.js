@@ -61,7 +61,23 @@
   const los = paket.lose[paket.pos];
   const mehrere = paket.lose.length > 1;
   // Die Adresse dieses einen Loses: für den QR-Code zum Vorzeigen, das gespeicherte Bild und den Gegencheck am Stand.
-  const losAdresse = T.losLink(location.href, los);
+  // Sie trägt das Kennzeichen „vorzeigen“ (logik.js): Ein Stand-Handy, das diesen QR-Code scannt, landet gleich bei der Prüfung.
+  const losAdresse = T.vorzeigeLink(location.href, los);
+
+  // Gegencheck am Stand: Scannt jemand vom Stand das Los eines Kunden mit dem eigenen Handy, landet er hier.
+  // Kundenhandys haben diese Einträge nicht.
+  const standGeraet = (() => {
+    try {
+      if (localStorage.getItem('tombola.sync.v1')) return true;
+      const stand = JSON.parse(localStorage.getItem('tombola.stand.v1') || 'null');
+      return !!(stand && Array.isArray(stand.lose) && stand.lose.length);
+    } catch (e) { return false; }
+  })();
+  // Der QR-Code „Am Stand vorzeigen“ führt ein Stand-Handy ohne Umweg zu „Los prüfen und ausgeben“ in der Stand-App.
+  if (standGeraet && T.vorzeigeLesen(location.hash)) {
+    location.replace(T.pruefLink(losAdresse, los));
+    return;
+  }
 
   const nr = 'Nr. ' + T.nrText(los.nr);
   // Der Preis, den dieses Los bei der Ziehung gewonnen hat. Steht ein Preis nicht mehr in daten.js, bleibt es bei „Ein Preis“.
@@ -87,16 +103,8 @@
   $('pruef').textContent = los.pruef;
   $('karte').hidden = false;
 
-  // Gegencheck am Stand: Scannt jemand vom Stand das Los eines Kunden mit dem eigenen Handy, landet er hier.
-  // Auf einem Gerät, das die Stand-App verwendet, führt ein Balken oben weiter zu "Los prüfen und ausgeben".
-  // Kundenhandys haben diese Einträge nicht und sehen den Balken nie.
-  const standGeraet = (() => {
-    try {
-      if (localStorage.getItem('tombola.sync.v1')) return true;
-      const stand = JSON.parse(localStorage.getItem('tombola.stand.v1') || 'null');
-      return !!(stand && Array.isArray(stand.lose) && stand.lose.length);
-    } catch (e) { return false; }
-  })();
+  // Ein Los ohne Kennzeichen (QR-Code aus dem Verkaufsfenster) zeigt auch ein Stand-Handy ganz – zum Aufrubbeln.
+  // Dort führt ein Balken oben weiter zu "Los prüfen und ausgeben". Kundenhandys sehen den Balken nie.
   if (standGeraet) {
     $('standBalken').href = T.pruefLink(losAdresse, los);
     $('standBalken').hidden = false;

@@ -193,6 +193,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .liste .eintrag .erg, .liste li > .erg { flex: 1 1 100%; }
   .liste .eintrag::after { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
 }
+/* „ausgegeben“ sticht heraus: Daran sieht man am Stand, ob für das Los noch ein Getränk hergegeben wird. */
+.liste .erg b { font-weight: 800; }
 /* „Getränk“ ist eine Los-Art, keine Warnung: fett, aber nicht rot */
 .marke-g { font-weight: 700; }
 

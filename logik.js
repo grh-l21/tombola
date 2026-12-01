@@ -232,6 +232,15 @@
     return { lose, pos };
   }
 
+  // Der QR-Code „Am Stand vorzeigen“ am offenen Los (und im gespeicherten Bild) trägt ein Kennzeichen: "_1" am Ende.
+  // Scannt ihn ein Handy des Stands, springt die Los-Seite sofort zur Prüfung in der Stand-App.
+  // Der QR-Code aus dem Verkaufsfenster hat das Kennzeichen nicht – damit kann auch ein Stand-Handy ein Los aufrubbeln.
+  // "_1" heißt für die Los-Seite schlicht „das erste Los ist offen“: Auch Geräte mit einer älteren Fassung öffnen den Link.
+  function vorzeigeLink(basis, los) {
+    return losLink(basis, los) + '_1';
+  }
+  const vorzeigeLesen = (hash) => /^#?\d{1,6}-[GTE]-[A-Z2-9]{4}_1$/.test(String(hash || ''));
+
   // Gegencheck am Stand: Wer das Los eines Kunden mit einem Stand-Handy scannt, kommt von der Los-Seite
   // mit diesem Link in die Stand-App – dort wird das Los geprüft und das Getränk als ausgegeben vermerkt.
   function pruefLink(losAdresse, los) {
@@ -711,7 +720,7 @@
     sofortGut, sofortGewonnen, preiseZurZiehung, sofortText,
     configPruefen, leererStand, standPruefen,
     auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, PAKET_MIN, PAKET_MAX, stornieren,
-    nrText, rubbelStand, losLink, linkLesen, paketLink, paketLesen, pruefLink, pruefLinkLesen,
+    nrText, rubbelStand, losLink, linkLesen, paketLink, paketLesen, vorzeigeLink, vorzeigeLesen, pruefLink, pruefLinkLesen,
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
     gewinnerDatei, losGewinn, losStatus, preisListe, losNachricht, kontaktLinks, losPruefen, ausgeben, statistik,
     sicherung, sicherungLesen,

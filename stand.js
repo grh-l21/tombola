@@ -193,7 +193,12 @@
     return 'Altes Los';   // aus einem Testlauf vor der Umstellung auf zwei Los-Arten
   }
   // Der Zusatz in den Listen: Bei einem Getränke-Los ist mit „ausgegeben“ alles gesagt, sonst steht dabei, was ausgegeben ist.
-  const ausText = (los) => (!los.aus ? '' : los.erg === T.GETRAENK ? ' · ausgegeben' : ' · Getränk ausgegeben');
+  // Eintrag in den Listen: Art des Loses und – fett – ob das Getränk schon ausgegeben ist.
+  function ergFeld(los) {
+    const feld = el('span', 'erg' + (los.erg === T.GETRAENK && !los.storno ? ' marke-g' : ''), ergebnisText(los.erg) + (los.storno ? ' (storniert)' : ''));
+    if (los.aus && !los.storno) feld.append(los.erg === T.GETRAENK ? ' · ' : ' · Getränk ', el('b', '', 'ausgegeben'));
+    return feld;
+  }
   const uhrzeit = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 
   function losSeite() {
@@ -453,7 +458,7 @@
       if (p.offen) {
         knopf.append(
           el('span', 'zeit ziffern', los.pruef),
-          el('span', 'erg' + (los.erg === T.GETRAENK ? ' marke-g' : ''), ergebnisText(los.erg) + ausText(los))
+          ergFeld(los)
         );
       } else {
         knopf.append(el('span', 'erg', 'einzeln zeigen'));
@@ -569,7 +574,7 @@
       const teile = [
         el('span', 'nr ziffern', 'Nr. ' + T.nrText(los.nr)),
         el('span', 'zeit ziffern', uhrzeit(los.t)),
-        el('span', 'erg' + (los.erg === T.GETRAENK && !los.storno ? ' marke-g' : ''), ergebnisText(los.erg) + (los.storno ? ' (storniert)' : ausText(los)))
+        ergFeld(los)
       ];
       if (los.storno) {
         li.append(...teile);
