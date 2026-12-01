@@ -1013,14 +1013,18 @@
       gut = getraenkOffen || gewinnOffen || !!eben;
       if (getraenkOffen || gewinnOffen) geprueft = { nr: r.los.nr, pruef: r.los.pruef };
     }
-    // Das Urteil selbst („✓ Gültig“ oder „✕ Nicht hergeben“) setzt stil.css über die Klasse davor – als Wort und Zeichen, nicht nur als Farbe.
     // Ohne Verbindung kennt dieses Gerät nur den Stand vom letzten Abgleich.
     if (ohneListe && r.status === 'unbekannt') {
       zeilen.push('Gerade keine Verbindung zur gemeinsamen Liste – vielleicht hat es ein anderes Gerät verkauft. Mit Empfang noch einmal prüfen.');
     } else if (ohneListe && geprueft) {
       zeilen.push('Achtung: gerade keine Verbindung zur gemeinsamen Liste – ein anderes Gerät könnte dafür schon ausgegeben haben.');
     }
-    feld.replaceChildren(...zeilen.map((z) => el('p', '', z)));
+    // Das Urteil steht als Wort und Zeichen ganz oben – als echter Text, damit es auch ein Vorlese-Programm sagt.
+    const urteil = el('b', 'urteil');
+    const zeichen = el('span', '', gut ? '✓ ' : '✕ ');
+    zeichen.setAttribute('aria-hidden', 'true');
+    urteil.append(zeichen, gut ? 'Gültig' : 'Nicht hergeben');
+    feld.replaceChildren(urteil, ...zeilen.map((z) => el('p', '', z)));
     // Jedes neue Urteil meldet sich: „Gültig“ geht kurz auf, „Nicht hergeben“ rüttelt (stil.css). Dafür beginnt die Bewegung neu.
     feld.className = 'ergebnis-zeile';
     feld.hidden = false;

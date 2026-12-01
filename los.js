@@ -187,7 +187,7 @@
         motiv: 'tanne', stufe: 'still', dach: 'Im Preistopf', gross: 'Nicht gezogen',
         text: ['Die Ziehung ist vorbei, dein Los war leider nicht dabei.'
           + (gezogen.length ? ' Gezogen wurden: ' + gezogen.join(', ') + '.' : ''),
-          'Danke fürs Mitmachen!'], dazu: true
+          'Geholfen hat dein Los trotzdem – danke fürs Mitmachen!'], dazu: true
       };
     }
     return {
@@ -597,6 +597,8 @@
     // Die Preisliste kommt danach – sie liest man in Ruhe.
     const vorzeigen = qrKasten(status);
     if (vorzeigen) details.append(vorzeigen);
+    // Wofür das Geld ist, steht auf jedem Los – nach dem QR-Code, damit der am Stand schnell zur Hand bleibt.
+    if (DATEN.zweck) details.append(el('p', 'zweck', DATEN.zweck));
     if (i.liste) {
       const ul = el('ul', 'preise');
       ul.append(...i.liste.punkte.map((punkt) => el('li', '', punkt)));

@@ -3,7 +3,10 @@
 
 /* Texte und Überschriften stehen in der Schrift, die das Handy selbst mitbringt (iPhone: San Francisco, Android: Roboto) –
    schlicht, sofort da, kein Download. Nur die geschwungene Zierschrift für die kleinen Zeilen liegt der App bei. */
-@font-face { font-family: "Playball"; src: url("fonts/Playball-Regular.ttf"); font-weight: 400; font-style: normal; font-display: swap; }
+/* Die Zierschrift ist eine verkleinerte Fassung (siehe werkzeug/schrift/kleiner.js im Projektordner): Sie enthält die Zeichen aus "unicode-range".
+   Für jedes andere Zeichen nimmt der Browser die Ersatzschrift. */
+@font-face { font-family: "Playball"; src: url("fonts/Playball-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-017F, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122; }
 
 :root {
   --f-nacht: #1D2A5C;
@@ -220,6 +223,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   border: 2px solid rgba(29, 42, 92, 0.6); border-radius: 10px; background: #fff; width: 9em;
 }
 .feld input.breit { width: min(32em, 80vw); }
+/* Beispieltext im leeren Feld: Safari nimmt von sich aus ein blasses Grau, das man im Freien kaum lesen kann. */
+input::placeholder, textarea::placeholder { color: var(--f-matt); opacity: 1; }
 .feld input.kurz { width: 6em; }
 .ergebnis-zeile { margin-top: 8px; padding: 12px 16px; border: 1.5px solid var(--f-linie); border-left: 10px solid var(--f-matt); border-radius: 14px; background: var(--f-papier); font-weight: 700; }
 .ergebnis-zeile.gut { border-left-color: var(--f-tanne); }
@@ -230,9 +235,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 #pruefen .ergebnis-zeile p + p { margin-top: 8px; padding-top: 8px; border-top: 1.5px dashed var(--f-linie); }
 #pruefen .ergebnis-zeile.schlecht { background: #FBE9E7; }
 #pruefen .ergebnis-zeile.gut { background: #E8F3EA; }
-#pruefen .ergebnis-zeile.gut::before, #pruefen .ergebnis-zeile.schlecht::before { display: block; margin-bottom: 6px; font-size: 1.25em; font-weight: 800; line-height: 1.2; }
-#pruefen .ergebnis-zeile.gut::before { content: "✓ Gültig"; color: var(--f-tanne-tief); }
-#pruefen .ergebnis-zeile.schlecht::before { content: "✕ Nicht hergeben"; color: var(--f-rot); }
+#pruefen .ergebnis-zeile .urteil { display: block; margin-bottom: 6px; font-size: 1.25em; font-weight: 800; line-height: 1.2; }
+#pruefen .ergebnis-zeile.gut .urteil { color: var(--f-tanne-tief); }
+#pruefen .ergebnis-zeile.schlecht .urteil { color: var(--f-rot); }
 
 /* Dialoge */
 dialog {
@@ -450,6 +455,9 @@ body.los::after {
 .antippen.deutlich { min-height: 48px; margin-top: 0; margin-bottom: 14px; padding: 0 1.2em; border: 1.5px solid rgba(29, 42, 92, 0.6); border-radius: 12px; color: var(--f-nacht); font-weight: 700; text-decoration: none; }
 .antippen:disabled { cursor: default; text-decoration: none; }
 .details { padding: 0 22px 20px; display: flex; flex-direction: column; gap: 10px; }
+/* Der gute Zweck: eine ruhige Zeile mit goldenem Stern, wie beim Wort „Dein Los“ oben am Abriss. */
+.details .zweck { display: flex; gap: 0.55em; font-weight: 700; color: var(--f-tanne-tief); }
+.details .zweck::before { content: "★"; flex: none; color: var(--f-gold); }
 /* Los im Preistopf: was es zu gewinnen gibt */
 .details .im-topf { border-left: 6px solid var(--f-gold); border-radius: 10px; padding: 10px 14px; background: #FBF8F0; font-size: 0.95em; }
 .details .im-topf p { font-weight: 700; }

@@ -7,6 +7,8 @@
     titel: 'Glühwein-Tombola',
     // Steht auf der Los-Seite unter dem Titel.
     verein: 'der Vöcklabrucker Tafelrunde',
+    // Der gute Zweck: ein Satz, der auf jedem aufgedeckten Los steht. Leer = die Zeile entfällt.
+    zweck: 'Dein Los tut Gutes: Die Vöcklabrucker Tafelrunde unterstützt damit hilfsbedürftige Kinder.',
     // Steht auf jedem Los, das im Preistopf liegt.
     ziehung: 'Die Ziehung ist am Samstag, 19. Dezember, um 17 Uhr am Stand.',
     // Wer bei der Ziehung nicht dabei ist, kann dem Verein sein Los schicken und wird bei einem Gewinn verständigt.
