@@ -2,12 +2,12 @@
 // die Stand-App am Tablet und ein schon einmal geöffnetes Los am Kundenhandy.
 // Mit Internet kommt immer die frische Fassung. Der Gerätespeicher springt ein, wenn keine Verbindung da ist
 // oder wenn sie länger als ein paar Sekunden braucht (schlechter Empfang am Stand).
-const CACHE = 'tombola-v54';
+const CACHE = 'tombola-v55';
 const FRIST = 4000;   // Millisekunden
 const ASSETS = [
   './', 'index.html', 'los.html', 'impressum.html', 'stil.css', 'daten.js', 'logik.js', 'qr.js', 'stand.js', 'los.js', 'manifest.json',
   'fonts/Playball-Regular.woff2',
-  'motive/himmel.svg', 'motive/girlande.svg', 'motive/stern-gold.svg', 'motive/tasse.svg', 'motive/tanne.svg', 'motive/schnaitl.jpg', 'motive/vtr-logo.png', 'motive/whatsapp.png'
+  'motive/himmel.svg', 'motive/girlande.svg', 'motive/stern-gold.svg', 'motive/tasse.svg', 'motive/tanne.svg', 'motive/schnaitl.jpg', 'motive/earbuds.jpg', 'motive/vtr-logo.png', 'motive/whatsapp.png'
 ];
 
 // Manche Server leiten "los.html" auf "los" um (Cloudflare). Eine so umgeleitete Antwort nimmt der Browser

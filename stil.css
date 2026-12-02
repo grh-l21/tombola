@@ -441,6 +441,18 @@ body.los::after {
 .ergebnis .gross.sehr-lang { font-size: 19px; font-size: clamp(16px, 5.2vw, 22px); hyphens: manual; }
 .ergebnis .klein { font-weight: 600; font-size: 0.95em; }
 
+/* Sofortgewinn mit Foto: der Preis auf einer hellen Kachel (das Foto hat weißen Grund und wird wie die Bierflasche eingeblendet),
+   der goldene Stern sitzt als Abzeichen an der Ecke, der Vermerk „Symbolfoto“ unten in der Kachel. */
+.ergebnis[data-foto="1"] .motiv { position: relative; width: auto; height: 50%; aspect-ratio: 1; }
+.ergebnis[data-foto="1"] .kachel {
+  position: relative; display: block; width: 100%; height: 100%; padding: 6% 6% 13%; border-radius: 18px; background: #F8F3E7;
+  box-shadow: 0 6px 18px rgba(8, 12, 44, 0.45);
+}
+.ergebnis[data-foto="1"] .kachel img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.ergebnis[data-foto="1"] .vermerk { position: absolute; left: 0; right: 0; bottom: 5%; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: 0.04em; color: #4A5378; }
+.ergebnis[data-foto="1"] .abzeichen { position: absolute; top: -13%; left: -15%; width: 36%; height: 36%; transform: rotate(-12deg); filter: drop-shadow(0 3px 5px rgba(8, 12, 44, 0.5)); }
+.ergebnis[data-foto="1"] .abzeichen svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
 /* Getränke-Los: ein Bild mit beiden Getränken – links das Häferl Glühwein auf Rot, rechts die Flasche Schnaitl auf Grün. */
 .ergebnis[data-art="getraenk"] { gap: 0; padding: 0; justify-content: flex-start; background: #131B50; }
 .ergebnis[data-art="getraenk"] .motiv { position: relative; flex: 1 1 0; min-height: 0; width: 100%; height: auto; display: flex; }

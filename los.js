@@ -92,6 +92,9 @@
   // Sofortgewinn: ein Preis, der nicht gezogen, sondern gleich aufgerubbelt wird (daten.js "sofort").
   const SOFORT = DATEN.sofort && PREISE.some((p) => p.id === DATEN.sofort.preis) ? DATEN.sofort : null;
   const sofortName = SOFORT ? PREISE.find((p) => p.id === SOFORT.preis).name : 'Ein Preis';
+  // Hat der Preis ein Foto (daten.js "bild"), zeigt es das Los mit dem Sofortgewinn – samt Vermerk, falls es nur ein Beispiel ist.
+  const sofortPreis = SOFORT ? PREISE.find((p) => p.id === SOFORT.preis) : null;
+  const sofortFoto = sofortPreis && sofortPreis.bild ? { bild: sofortPreis.bild, hinweis: sofortPreis.bildHinweis || '' } : null;
   const merkKeyVon = (l) => 'tombola.los.' + l.nr + '-' + l.pruef;
   const merkKey = merkKeyVon(los);
   const gemerkt = (() => { try { return localStorage.getItem(merkKey); } catch (e) { return null; } })();
@@ -179,7 +182,7 @@
     if (status === 'sofort') {
       // Gleich gewonnen, ohne Ziehung. Das Los liegt nicht im Preistopf; ein Getränk gibt es wie zu jedem Los.
       return {
-        motiv: 'stern-gold', stufe: 'haupt', gewinn: true, dach: 'Sofortgewinn', gross: sofortName,
+        motiv: 'stern-gold', foto: sofortFoto, stufe: 'haupt', gewinn: true, dach: 'Sofortgewinn', gross: sofortName,
         text: ['Herzlichen Glückwunsch! ' + (DATEN.sofortAbholung || 'Hol deinen Gewinn am Stand ab.'), beleg,
           'Dazu bekommst du ein Getränk: einen Glühwein oder ein Schnaitl Bier.'], dazu: true
       };
@@ -594,6 +597,7 @@
     $('ergebnis').classList.toggle('gewinn', !!i.gewinn);
     $('ergebnis').dataset.stufe = i.stufe;
     $('ergebnis').dataset.art = status;
+    $('ergebnis').dataset.foto = i.foto ? '1' : '';
     $('dach').textContent = i.dach;
     $('gross').textContent = i.gross;
     $('gross').classList.toggle('lang', i.gross.length > 14);
@@ -647,6 +651,22 @@
       fetch('motive/tasse.svg')
         .then((r) => (r.ok ? r.text() : ''))
         .then((svg) => { tasse.innerHTML = svg; })
+        .catch(() => {});
+    } else if (i.foto) {
+      // Ein Foto des Preises auf einer hellen Kachel; der Stern bleibt als Abzeichen an der Ecke.
+      const kachel = el('span', 'kachel');
+      const bild = el('img');
+      bild.src = i.foto.bild;
+      bild.alt = '';
+      kachel.append(bild);
+      if (i.foto.hinweis) kachel.append(el('small', 'vermerk', i.foto.hinweis));
+      const abzeichen = el('span', 'abzeichen');
+      $('motiv').setAttribute('role', 'img');
+      $('motiv').setAttribute('aria-label', i.gross + (i.foto.hinweis ? ' (' + i.foto.hinweis + ')' : ''));
+      $('motiv').replaceChildren(kachel, abzeichen);
+      fetch('motive/' + i.motiv + '.svg')
+        .then((r) => (r.ok ? r.text() : ''))
+        .then((svg) => { abzeichen.innerHTML = svg; })
         .catch(() => {});
     } else {
       fetch('motive/' + i.motiv + '.svg')
