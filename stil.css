@@ -104,25 +104,30 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .marke .schwung { font-size: 23px; line-height: 1; color: var(--f-gold-hell); }
 .marke h1 { font-size: clamp(24px, 3.3vw, 36px); letter-spacing: -0.02em; white-space: nowrap; margin-top: 4px; }
 
+/* Menüleiste: Jeder Reiter ist ein Symbol. Der gewählte Knopf wird breit und zeigt sein Wort – immer gleich breit, egal welches Wort
+   drinsteht. Die anderen Symbole rücken zur Seite. Das Wort bleibt auch am schmalen Knopf im Text (nur ohne Breite): So hat der
+   Knopf für Vorleseprogramme seinen Namen. */
 .reiter { display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.13); }
 .reiter button {
-  min-height: 46px; padding: 0 1em; border: 0; border-radius: 999px; background: transparent; color: var(--f-creme-hell);
-  font-weight: 700; font-size: 0.94em; cursor: pointer; touch-action: manipulation;
+  flex: none; width: 56px; min-width: 0; min-height: 46px; display: flex; align-items: center; justify-content: center; padding: 0; overflow: hidden;
+  border: 0; border-radius: 999px; background: transparent; color: var(--f-creme-hell);
+  font-weight: 700; font-size: 0.94em; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+  transition: width 0.28s cubic-bezier(0.3, 0.7, 0.2, 1), flex 0.28s cubic-bezier(0.3, 0.7, 0.2, 1), background-color 0.2s, color 0.2s;
 }
-.reiter button[aria-selected="true"] { background: var(--f-creme-hell); color: var(--f-nacht); }
+.reiter svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.reiter button span { max-width: 0; opacity: 0; overflow: hidden; transition: max-width 0.28s cubic-bezier(0.3, 0.7, 0.2, 1), margin 0.28s, opacity 0.2s; }
+/* Die Breite steht als "width" da: Aus einem festen Flex-Anteil rechnet die Safari-Technik die Leiste zu schmal, die Knöpfe ragen hinaus. */
+.reiter button[aria-selected="true"] { width: 10.4em; background: var(--f-creme-hell); color: var(--f-nacht); }
+.reiter button[aria-selected="true"] span { max-width: 8em; opacity: 1; margin-left: 6px; }
 /* Am Handy: Titel und Reiter verkleinern, damit beides in die Breite passt */
 @media (max-width: 560px) {
   .marke .logo { height: 32px; }
   .marke .schwung { font-size: 19px; }
   .marke h1 { font-size: calc((100vw - 150px) / 10.6); }
   .reiter { width: 100%; }
-  /* Die Schrift wächst mit der Breite mit: „Einstellungen“ ragte sonst bei 360 px über die Leiste hinaus */
-  .reiter button { flex: 1 1 auto; padding: 0 0.2em; font-size: clamp(12px, 3.6vw, 14.4px); }
-}
-/* Sehr schmale Handys: Die fünf Reiter des Admins passen nicht mehr in eine Zeile – die Leiste bricht um, „Einstellungen“ steht darunter.
-   Die vier Reiter der Verkäufer passen weiterhin in eine Zeile. */
-@media (max-width: 345px) {
-  .reiter { flex-wrap: wrap; border-radius: 28px; }
+  /* Am Handy füllt die Leiste die Breite: Die Symbole teilen sich, was der gewählte Knopf übrig lässt. Die Schrift wächst mit der Breite mit. */
+  .reiter button { flex: 1 1 0; width: auto; font-size: clamp(12px, 3.6vw, 14.4px); }
+  .reiter button[aria-selected="true"] { flex: 0 0 10.4em; }
 }
 
 .hinweis {
