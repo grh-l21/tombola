@@ -316,6 +316,18 @@ dialog::backdrop { background: rgba(16, 24, 74, 0.93); }
 .verdeckt.offen .block { color: var(--f-rot); }
 .verdeckt.offen.gewinn { box-shadow: none; color: var(--f-creme-hell); background: linear-gradient(180deg, #131B50, #2B3076); }
 .verdeckt.offen.gewinn .block { color: var(--f-gold-hell); }
+/* Foto zum Sofortgewinn in der Stand-App: kleine helle Kachel wie am Los des Kunden, der Vermerk steht unten in der Kachel. */
+.foto-kachel {
+  position: relative; flex: none; display: block; width: 104px; height: 104px; padding: 7px 7px 19px; border-radius: 14px;
+  background: #F8F3E7; box-shadow: 0 4px 12px rgba(8, 12, 44, 0.35);
+}
+.foto-kachel img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.foto-kachel .vermerk { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: 0.04em; color: #4A5378; }
+.verdeckt .foto-kachel { margin: 2px 0 4px; }
+.verdeckt.offen[data-art="paket"] .foto-kachel { width: 88px; height: 88px; padding: 6px 6px 17px; margin: 0; }
+#pruefen .ergebnis-zeile p.mit-foto { display: flex; align-items: center; gap: 12px; }
+#pruefen .ergebnis-zeile .foto-kachel { width: 80px; height: 80px; padding: 5px 5px 16px; border-radius: 12px; box-shadow: 0 0 0 1.5px var(--f-linie); }
+#pruefen .ergebnis-zeile .foto-kachel .vermerk { bottom: 5px; font-size: 9.5px; }
 /* Los im Preistopf am Stand: Das Getränk dazu hängt als roter Streifen unten am Feld. */
 .verdeckt.offen[data-art="topf"], .verdeckt.offen[data-art="sofort"] { padding-bottom: 0; }
 .verdeckt .sofort-zeile { color: var(--f-gold-hell); font-weight: 800; }

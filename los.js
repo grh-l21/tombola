@@ -334,7 +334,9 @@
 
   async function losBild(status, datei) {
     const B = 1080;
-    const H = 1640;   // Platz für beide Getränke (Getränke-Los) oder für den Streifen "Dazu ein Getränk" (Los im Preistopf)
+    // Der Sofortgewinn mit Foto (daten.js "bild") braucht mehr Platz: Das Bild wird dafür höher.
+    const foto = status === 'sofort' && sofortFoto ? await bildLaden(sofortFoto.bild) : null;
+    const H = foto ? 1960 : 1640;   // 1640: Platz für beide Getränke (Getränke-Los) oder für den Streifen "Dazu ein Getränk" (Los im Preistopf)
     const cv = document.createElement('canvas');
     cv.width = B;
     cv.height = H;
@@ -355,7 +357,7 @@
     c.fillRect(0, 0, B, H);
     c.fillStyle = 'rgba(255, 255, 255, 0.5)';
     [[90, 60, 4], [300, 30, 3], [520, 80, 5], [760, 40, 3], [980, 100, 4], [1010, 300, 3], [40, 320, 4], [30, 900, 3],
-      [1050, 760, 4], [1045, 1200, 3], [35, 1300, 4], [500, 1470, 3], [860, 1465, 4], [160, 1460, 3]].forEach((s) => {
+      [1050, 760, 4], [1045, 1200, 3], [35, 1300, 4], [500, 1470, 3], [860, 1465, 4], [160, 1460, 3], [1048, 1610, 3], [32, 1760, 4]].forEach((s) => {
       c.beginPath();
       c.arc(s[0], s[1], s[2], 0, Math.PI * 2);
       c.fill();
@@ -469,6 +471,50 @@
       y += 58;
       mitte(GETRAENK + ' – am Stand abholen', y);
     } else {
+      if (foto) {
+        // Wie am Los selbst: nachtblaues Feld, darin das Foto auf einer hellen Kachel, der Stern als Abzeichen an der Ecke.
+        const stern = await zeichnungLaden('motive/stern-gold.svg', 100, 100);
+        const bx = kx + 60;
+        const by = ky + 170 + 56;
+        const bb = kb - 120;
+        const bh = 320;
+        const nacht = c.createLinearGradient(0, by, 0, by + bh);
+        nacht.addColorStop(0, '#131B50');
+        nacht.addColorStop(1, '#2B3076');
+        c.fillStyle = nacht;
+        rund(bx, by, bb, bh, 28);
+        c.fill();
+        const kg = 268;
+        const fx = B / 2 - kg / 2;
+        const fy = by + (bh - kg) / 2;
+        c.fillStyle = '#F8F3E7';
+        rund(fx, fy, kg, kg, 30);
+        c.fill();
+        // Das Foto hat weißen Grund – mit "multiply" nimmt er die Farbe der Kachel an.
+        const platz = kg - 2 * 18;
+        const fh = kg - 18 - 40;
+        const mass = Math.min(platz / foto.width, fh / foto.height);
+        c.save();
+        c.globalCompositeOperation = 'multiply';
+        c.drawImage(foto, B / 2 - foto.width * mass / 2, fy + 18 + (fh - foto.height * mass) / 2, foto.width * mass, foto.height * mass);
+        c.restore();
+        if (sofortFoto.hinweis) {
+          c.fillStyle = '#4A5378';
+          c.font = block(21, 600);
+          mitte(sofortFoto.hinweis, fy + kg - 15);
+        }
+        if (stern) {
+          c.save();
+          c.translate(fx + 4, fy + 8);
+          c.rotate(-12 * Math.PI / 180);
+          c.shadowColor = 'rgba(8, 12, 44, 0.5)';
+          c.shadowBlur = 10;
+          c.shadowOffsetY = 5;
+          c.drawImage(stern, -50, -50, 100, 100);
+          c.restore();
+        }
+        y = by + bh + 72;
+      }
       c.fillStyle = '#B8191F';
       c.font = block(34, 700);
       mitte((sofort ? 'Sofortgewinn' : gewonnen ? 'Dein Los wurde gezogen' : 'Dein Los liegt im').toUpperCase(), y);

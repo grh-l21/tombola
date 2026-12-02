@@ -26,6 +26,19 @@
   // diesen Preis nur noch, was niemand aufgerubbelt hat – deshalb fragt die Ziehung immer nach preiseJetzt().
   const SOFORT = DATEN.sofort && preisVon(DATEN.sofort.preis) ? DATEN.sofort : null;
   const SOFORT_NAME = SOFORT ? preisVon(SOFORT.preis).name : 'Sofortgewinn';
+  // Hat der Preis ein Foto (daten.js "bild"), steht es überall dort, wo der Stand einen Sofortgewinn vor sich hat:
+  // als kleine helle Kachel wie am Los des Kunden, mit dem Vermerk aus den Daten (z. B. dass es nur ein Beispielbild ist).
+  const SOFORT_FOTO = SOFORT && preisVon(SOFORT.preis).bild ? { bild: preisVon(SOFORT.preis).bild, hinweis: preisVon(SOFORT.preis).bildHinweis || '' } : null;
+  const sofortKachel = () => {
+    if (!SOFORT_FOTO) return [];
+    const kachel = el('span', 'foto-kachel');
+    const bild = el('img');
+    bild.src = SOFORT_FOTO.bild;
+    bild.alt = '';   // der Name des Gewinns steht daneben
+    kachel.append(bild);
+    if (SOFORT_FOTO.hinweis) kachel.append(el('small', 'vermerk', SOFORT_FOTO.hinweis));
+    return [kachel];
+  };
   const preiseJetzt = () => T.preiseZurZiehung(PREISE, SOFORT, stand);
 
   // ---------- Speicher ----------
@@ -319,7 +332,7 @@
     } else if (los.erg === T.SOFORT) {
       const dazu = el('span', 'dazu');
       dazu.append(el('b', '', 'Dazu ein Getränk'), el('small', 'aus-text', getraenk));
-      feld.replaceChildren(el('small', '', 'Sofortgewinn'), el('span', 'block', SOFORT_NAME),
+      feld.replaceChildren(...sofortKachel(), el('small', '', 'Sofortgewinn'), el('span', 'block', SOFORT_NAME),
         el('small', '', los.gew ? 'Schon übergeben um ' + uhrzeit(los.gew) + '.' : 'Abholung am Stand – unter „Prüfen“ wird die Übergabe vermerkt.'), dazu);
     } else {
       feld.replaceChildren(el('span', 'block', 'Altes Los'), el('small', '', 'Aus einem Testlauf vor der Umstellung – gilt nicht mehr.'));
@@ -470,7 +483,7 @@
       : GETRAENK_TEXT + ' – jetzt ausgeben.';
     feld.replaceChildren(
       el('span', 'block', zahl(n) + ' Getränke'),
-      ...(sofortZahl ? [el('small', 'sofort-zeile', (sofortZahl === 1 ? 'Ein Los ist ein Sofortgewinn: ' : zahl(sofortZahl) + ' Lose sind Sofortgewinne: ') + SOFORT_NAME + '.')] : []),
+      ...(sofortZahl ? [...sofortKachel(), el('small', 'sofort-zeile', (sofortZahl === 1 ? 'Ein Los ist ein Sofortgewinn: ' : zahl(sofortZahl) + ' Lose sind Sofortgewinne: ') + SOFORT_NAME + '.')] : []),
       el('small', '', topf ? zahl(topf) + (topf === 1 ? ' Los liegt' : ' Lose liegen') + ' im Preistopf – Losnummer und Prüfcode mitgeben.' : 'Kein Los im Preistopf.'),
       ...(mitgeben.length ? [zettel] : []),
       el('small', 'aus-text', getraenk)
@@ -1042,6 +1055,14 @@
         if (gewinnOffen) zeilen.push((r.sofort ? 'Sofortgewinn: ' : 'Gewinn aus der Ziehung: ') + name + '. Noch nicht übergeben.');
         else if (eben === 'gewinn') zeilen.push('Vermerkt: ' + art + ' übergeben um ' + uhrzeit(r.los.gew) + ' Uhr (' + name + ').');
         else zeilen.push('Achtung: Der ' + art + ' (' + name + ') wurde schon übergeben, am ' + wann(r.los.gew) + ' Uhr.');
+        // Beim Sofortgewinn steht das Foto neben der Zeile – nur solange er zu übergeben ist oder eben übergeben wurde.
+        // Bei „Nicht hergeben“ bleibt es weg: Dort soll nichts nach einem Gewinn aussehen.
+        const kachel = r.sofort && (gewinnOffen || eben === 'gewinn') ? sofortKachel() : [];
+        if (kachel.length) {
+          const zeile = el('p', 'mit-foto');
+          zeile.append(...kachel, el('span', '', zeilen.pop()));
+          zeilen.push(zeile);
+        }
       }
       if (getraenkOffen) zeilen.push((gewinn ? 'Dazu ein' : 'Ein') + ' Getränk (' + GETRAENK_TEXT + '). Noch nicht ausgegeben.');
       else if (eben === 'getraenk') zeilen.push('Vermerkt: Getränk ausgegeben um ' + uhrzeit(r.los.aus) + ' Uhr (Los Nr. ' + T.nrText(r.los.nr) + ').');
@@ -1061,7 +1082,7 @@
     const zeichen = el('span', '', gut ? '✓ ' : '✕ ');
     zeichen.setAttribute('aria-hidden', 'true');
     urteil.append(zeichen, gut ? 'Gültig' : 'Nicht hergeben');
-    feld.replaceChildren(urteil, ...zeilen.map((z) => el('p', '', z)));
+    feld.replaceChildren(urteil, ...zeilen.map((z) => (typeof z === 'string' ? el('p', '', z) : z)));
     // Jedes neue Urteil meldet sich: „Gültig“ geht kurz auf, „Nicht hergeben“ rüttelt (stil.css). Dafür beginnt die Bewegung neu.
     feld.className = 'ergebnis-zeile';
     feld.hidden = false;
