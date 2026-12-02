@@ -25,7 +25,7 @@
     // Sofortgewinn: Diese Stücke eines Preises werden nicht gezogen, sondern gleich aufgerubbelt – verteilt auf die ersten Lose.
     // Zugeteilt werden sie von der gemeinsamen Liste (ablage/worker.js); dort stehen dieselben zwei Zahlen, beide müssen gleich bleiben.
     // Ohne gemeinsame Liste gibt es keinen Sofortgewinn. Was bis zur Ziehung niemand aufgerubbelt hat, wird aus dem Preistopf gezogen.
-    sofort: { preis: 'earbuds', anzahl: 16, lose: 250 },
+    sofort: { preis: 'earbuds', anzahl: 17, lose: 250 },
     // Steht am Los mit Sofortgewinn: wo und wann er abzuholen ist.
     sofortAbholung: 'Hol deinen Gewinn am Glühweinstand ab: von Donnerstag, 17., bis Samstag, 19. Dezember.',
     preise: [
@@ -37,7 +37,7 @@
       { id: 'vip',      name: '2 VIP-Karten Heimspiel Blau-Weiß Linz',   ziehungen: 1 },
       { id: 'stella',   name: '2 Karten für Pavlo Stella in Linz',       ziehungen: 1 },
       // "bild" zeigt das Los beim Sofortgewinn. Es ist nur ein Beispiel (verschiedene Modelle liegen bereit) – das sagt "bildHinweis".
-      { id: 'earbuds',  name: 'Skullcandy Earbuds',                      ziehungen: 16, bild: 'motive/earbuds.jpg', bildHinweis: 'Symbolfoto' },
+      { id: 'earbuds',  name: 'Skullcandy Earbuds',                      ziehungen: 17, bild: 'motive/earbuds.jpg', bildHinweis: 'Symbolfoto' },
       { id: 'autocare', name: 'Mercedes Pappas Auto-Care Paket',         ziehungen: 1 },
       { id: 'scooter',  name: '2 Karten Scooter – Schloss Neuwartenburg', ziehungen: 1 }
     ]
