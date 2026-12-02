@@ -39,7 +39,8 @@
       // "bild" zeigt das Los beim Sofortgewinn. Es ist nur ein Beispiel (verschiedene Modelle liegen bereit) – das sagt "bildHinweis".
       { id: 'earbuds',  name: 'Skullcandy Earbuds',                      ziehungen: 17, bild: 'motive/earbuds.jpg', bildHinweis: 'Symbolfoto' },
       { id: 'autocare', name: 'Mercedes Pappas Auto-Care Paket',         ziehungen: 1 },
-      { id: 'scooter',  name: '2 Karten Scooter – Schloss Neuwartenburg', ziehungen: 1 }
+      { id: 'scooter',  name: '2 Karten Scooter – Schloss Neuwartenburg', ziehungen: 1 },
+      { id: 'canyoning', name: 'Gutschein für ein Canyoning-Erlebnis',   ziehungen: 1 }
     ]
   };
   // Die Tombola ist umgezogen. Wer noch die frühere Adresse öffnet (github.io), wird zur neuen geschickt –
