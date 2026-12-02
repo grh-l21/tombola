@@ -730,6 +730,8 @@ body.los::after {
 .liste .spaet { color: var(--f-rot); font-weight: 700; }
 .liste .geraet { font-weight: 800; flex: 1; }
 .frage .feld { margin-bottom: 18px; }
+/* Kleiner Hinweis in einem Fenster, zum Beispiel beim Beitreten: nicht im privaten Modus */
+.frage p.klein-text { font-size: 0.86em; margin-bottom: 18px; }
 /* Team-Code: gleich breite Zeichen in Vierergruppen; darunter steht, wie viele noch fehlen – der Platz dafür ist immer da. */
 .feld input.code-feld { font-variant-numeric: tabular-nums lining-nums; letter-spacing: 0.06em; text-transform: uppercase; }
 .feld input.code-feld::placeholder { letter-spacing: 0.02em; }
