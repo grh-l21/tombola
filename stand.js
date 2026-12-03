@@ -398,15 +398,59 @@
   let menge = T.PAKET_MIN;
   const loseText = (n) => zahl(n) + (n === 1 ? ' Los' : ' Lose');
 
-  function mengeZeigen() {
-    $('mengeZahl').textContent = String(menge);
+  // richtung 'auf' oder 'ab': Die Zahl rollt wie ein Zählwerk – die alte hinaus, die neue herein. Ohne Richtung steht sie gleich da.
+  function mengeZeigen(richtung) {
+    const feld = $('mengeZahl');
+    const neu = el('span', 'rolle', String(menge));
+    const alt = richtung ? feld.querySelector('.rolle:not(.raus)') : null;
+    feld.replaceChildren(neu);
+    if (alt) {
+      alt.className = 'rolle raus ' + richtung;
+      alt.setAttribute('aria-hidden', 'true');
+      neu.classList.add('rein', richtung);
+      feld.prepend(alt);
+      setTimeout(() => alt.remove(), 260);
+    }
     $('mengeMinus').disabled = menge <= T.PAKET_MIN;
     $('mengePlus').disabled = menge >= T.PAKET_MAX;
     $('mengeSumme').textContent = config.preis ? loseText(menge) + ' = ' + zahl(menge * config.preis) + ' €' : loseText(menge);
     $('mengeJa').textContent = loseText(menge) + ' verkaufen';
   }
-  $('mengeMinus').addEventListener('click', () => { menge = Math.max(T.PAKET_MIN, menge - 1); mengeZeigen(); });
-  $('mengePlus').addEventListener('click', () => { menge = Math.min(T.PAKET_MAX, menge + 1); mengeZeigen(); });
+  // Liefert true, solange es in dieselbe Richtung noch weitergeht.
+  function mengeAendern(schritt) {
+    const s = T.mengeSchritt(menge, schritt);
+    if (!s.richtung) return false;
+    menge = s.menge;
+    mengeZeigen(s.richtung);
+    // Ein kurzes Tippen im Handy, wo der Browser das erlaubt (Android). iPhones lassen Webseiten nicht vibrieren.
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* ohne Vibration geht es auch */ }
+    return !!T.mengeSchritt(menge, schritt).richtung;
+  }
+  // Tippen zählt einen Schritt. Finger halten zählt nach einer kurzen Pause von selbst weiter, bis zur Grenze oder zum Loslassen.
+  function mengeKnopf(id, schritt) {
+    const knopf = $(id);
+    let warte = null;
+    let takt = null;
+    let zuletztGehalten = 0;
+    const stopp = () => { clearTimeout(warte); clearInterval(takt); warte = takt = null; };
+    knopf.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      stopp();
+      warte = setTimeout(() => {
+        takt = setInterval(() => {
+          zuletztGehalten = Date.now();
+          if (!mengeAendern(schritt)) stopp();
+        }, 130);
+      }, 420);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => knopf.addEventListener(n, stopp));
+    $('mengeDialog').addEventListener('close', stopp);
+    knopf.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Nach dem Halten meldet der Browser beim Loslassen noch ein Tippen – das zählt nicht noch einmal.
+    knopf.addEventListener('click', () => { if (Date.now() - zuletztGehalten > 400) mengeAendern(schritt); });
+  }
+  mengeKnopf('mengeMinus', -1);
+  mengeKnopf('mengePlus', 1);
 
   $('mehrere').addEventListener('click', () => {
     const d = $('mengeDialog');

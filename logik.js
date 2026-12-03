@@ -140,6 +140,12 @@
   // als zusammen verkauft zu erkennen. Entweder werden alle verkauft oder keines.
   const PAKET_MIN = 2;
   const PAKET_MAX = 10;
+  // Ein Schritt am Zähler im Fenster „Mehrere Lose“: die neue Anzahl und wohin die Zahl rollt.
+  // An der kleinsten und größten Anzahl bleibt der Zähler stehen (richtung: null).
+  function mengeSchritt(menge, schritt) {
+    const neu = Math.min(PAKET_MAX, Math.max(PAKET_MIN, menge + schritt));
+    return { menge: neu, richtung: neu > menge ? 'auf' : neu < menge ? 'ab' : null };
+  }
   function verkaufenMehrere(stand, config, rand01, jetzt, geraet, anzahl, gut) {
     if (!Number.isInteger(anzahl) || anzahl < PAKET_MIN || anzahl > PAKET_MAX) {
       throw new Error('Auf einmal gehen ' + PAKET_MIN + ' bis ' + PAKET_MAX + ' Lose.');
@@ -774,7 +780,7 @@
     GETRAENK, TOPF, SOFORT, STANDARD_CONFIG,
     sofortGut, sofortGewonnen, preiseZurZiehung, sofortText,
     configPruefen, leererStand, standPruefen,
-    auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, paketMitgeben, PAKET_MIN, PAKET_MAX, stornieren,
+    auslosen, pruefcode, verkaufen, verkaufenMehrere, paketVon, paketMitgeben, PAKET_MIN, PAKET_MAX, mengeSchritt, stornieren,
     nrText, rubbelStand, losSeite, losLink, linkLesen, paketLink, paketLesen, vorzeigeLink, vorzeigeLesen, pruefLink, pruefLinkLesen,
     imTopf, gezogene, stornoGezogen, gueltigGezogene, topfFertig, gewinnVon, ziehen, neuZiehen,
     gewinnerDatei, losGewinn, losStatus, preisListe, losNachricht, kontaktLinks, losPruefen, ausgeben, statistik, rangliste, boardLose,
