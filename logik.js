@@ -443,6 +443,8 @@
   // geraete = die Geräte der gemeinsamen Liste ({ nr, name, weg }); eigenes = die Nummer dieses Geräts.
   // Reihenfolge: die meisten Lose zuerst, bei Gleichstand, wer heute mehr verkauft hat. Gleich viele Lose teilen sich den Platz.
   // Ein Gerät, das der Admin entfernt hat, bleibt mit seinen Losen stehen; ohne Lose fällt es heraus.
+  // Geräte mit genau demselben Namen sind eine Zeile: Wer neu beitritt (anderes Handy, anderer Browser), bekommt eine neue
+  // Gerätenummer und stünde sonst zweimal da. Geräte ohne Namen bleiben jedes für sich. geraet = die kleinste Nummer der Zeile.
   const geraetName = (geraete, nr) => {
     const g = (geraete || []).find((e) => e.nr === nr);
     return g && g.name ? g.name : nr ? 'Gerät ' + nr : 'Unbekannt';
@@ -451,8 +453,13 @@
     const heute = tagVon(jetzt);
     const zeilen = new Map();
     const zeile = (nr) => {
-      if (!zeilen.has(nr)) zeilen.set(nr, { geraet: nr, name: geraetName(geraete, nr), lose: 0, heute: 0, platz: 0, ich: nr === eigenes });
-      return zeilen.get(nr);
+      const g = (geraete || []).find((e) => e.nr === nr);
+      const wer = g && g.name ? 'name:' + g.name : 'geraet:' + nr;
+      if (!zeilen.has(wer)) zeilen.set(wer, { geraet: nr, name: geraetName(geraete, nr), lose: 0, heute: 0, platz: 0, ich: false });
+      const z = zeilen.get(wer);
+      z.geraet = Math.min(z.geraet, nr);
+      if (nr === eigenes) z.ich = true;
+      return z;
     };
     (geraete || []).forEach((g) => { if (!g.weg) zeile(g.nr); });
     stand.lose.forEach((l) => {
