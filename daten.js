@@ -35,7 +35,7 @@
       { id: 'reifen',   name: '400 € Reifengutschein von RWA',           ziehungen: 1 },
       { id: 'gastro',   name: 'Gastrogutschein',                         ziehungen: 3 },
       { id: 'vip',      name: '2 VIP-Karten Heimspiel Blau-Weiß Linz',   ziehungen: 1 },
-      { id: 'stella',   name: '2 Karten für Pavlo Stella in Linz',       ziehungen: 1 },
+      { id: 'stella',   name: '2 Karten für Parov Stelar in Linz',       ziehungen: 1 },
       // "bild" zeigt das Los beim Sofortgewinn. Es ist nur ein Beispiel (verschiedene Modelle liegen bereit) – das sagt "bildHinweis".
       { id: 'earbuds',  name: 'Skullcandy Earbuds',                      ziehungen: 17, bild: 'motive/earbuds.jpg', bildHinweis: 'Symbolfoto' },
       { id: 'autocare', name: 'Mercedes Pappas Auto-Care Paket',         ziehungen: 1 },
