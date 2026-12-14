@@ -212,10 +212,11 @@
   }
 
   // Wer bei der Ziehung nicht dabei ist, schickt dem Verein sein Los per E-Mail oder WhatsApp.
-  // Den Knopf gibt es nur, wenn in daten.js eine Adresse des Vereins eingetragen ist.
-  // Vorname, Nachname und der Text lassen sich vorher ändern. Sie stehen nur in der Nachricht:
-  // Die Seite legt sie nirgends ab und schickt sie nirgends hin.
-  function kontaktKasten(status, datei) {
+  // Die Knöpfe gibt es nur, wenn in daten.js eine Adresse des Vereins eingetragen ist.
+  // Die Knöpfe stehen gleich sichtbar da und schicken einen fertigen Text. Vorname, Nachname und den Text
+  // kann man darunter aufklappen und ändern. Sie stehen nur in der Nachricht: Die Seite legt sie nirgends ab und schickt sie nirgends hin.
+  // Liefert die Teile für den Kasten „Los speichern oder verschicken“ (aktionenKasten).
+  function kontaktTeile(status, datei) {
     if (status !== 'imTopf' && status !== 'gewonnen' && status !== 'sofort') return null;
     const losText = 'Los ' + nr + ', Prüfcode ' + los.pruef;
     const gewonnen = status !== 'imTopf';
@@ -227,11 +228,6 @@
     const betreff = DATEN.titel + ': Los ' + nr;
     const arten = T.kontaktLinks(DATEN.kontakt, betreff, vorschlag);
     if (!arten.length) return null;
-    const kasten = el('div', 'kontakt schicken');
-    kasten.append(
-      el('h2', '', gewonnen ? 'Du kannst nicht zum Stand kommen?' : 'Nicht bei der Ziehung dabei?'),
-      el('p', '', gewonnen ? 'Schreib uns, dann machen wir uns die Übergabe aus.' : 'Schick uns dein Los. Wir melden uns bei dir, wenn es gezogen wird.')
-    );
     const feld = (titel, eingabe) => {
       const f = el('label', 'feld');
       f.append(el('span', '', titel), eingabe);
@@ -247,19 +243,23 @@
     text.rows = 4; text.maxLength = 600; text.value = vorschlag;
     const namen = el('div', 'namen');
     namen.append(feld('Vorname', vorname), feld('Nachname', nachname));
-    kasten.append(namen, feld('Nachricht (kannst du ändern)', text));
+    const anpassen = el('details', 'anpassen');
+    anpassen.append(el('summary', '', 'Namen dazuschreiben oder Nachricht ändern'), namen, feld('Nachricht', text));
 
-    const knoepfe = el('div', 'knoepfe');
-    const knopf = arten.map((l, n) => {
-      const a = el('a', 'knopf' + (n === 0 ? ' rot' : ''));
+    // WhatsApp zuerst: Am Handy ist das der häufigste Weg.
+    const reihe = arten.map((l, n) => n).sort((x, y) => (arten[x].art === 'whatsapp' ? 0 : 1) - (arten[y].art === 'whatsapp' ? 0 : 1));
+    const knopf = [];
+    const knoepfe = reihe.map((n) => {
+      const l = arten[n];
+      const a = el('a', 'knopf' + (l.art === 'whatsapp' ? ' whatsapp' : ''));
       if (l.art === 'whatsapp') {
         const bild = el('img');
         bild.src = 'motive/whatsapp.png'; bild.alt = ''; bild.width = 26; bild.height = 26;
         a.append(bild);
       }
-      a.append(el('span', '', l.art === 'mail' ? 'Per E-Mail schicken' : 'Per WhatsApp schicken'));
+      a.append(el('span', '', l.art === 'mail' ? 'E-Mail' : 'WhatsApp'));
       if (l.art !== 'mail') { a.target = '_blank'; a.rel = 'noopener'; }
-      knoepfe.append(a);
+      knopf[n] = a;
       return a;
     });
     // Die Knöpfe sind echte Links: Bei jeder Änderung bekommen sie den aktuellen Text.
@@ -269,8 +269,13 @@
     };
     [vorname, nachname, text].forEach((e) => e.addEventListener('input', verlinken));
     verlinken();
-    kasten.append(knoepfe, el('small', '', 'Deine Nachricht verwenden wir nur, um dich wegen deines Loses zu erreichen, und löschen sie danach.'));
-    return kasten;
+    return {
+      text: gewonnen
+        ? 'Du kannst nicht zum Stand kommen? Schreib uns, dann machen wir uns die Übergabe aus.'
+        : 'Nicht bei der Ziehung dabei? Schick uns dein Los – wir melden uns, wenn es gezogen wird.',
+      knoepfe, anpassen,
+      datenschutz: el('small', '', 'Deine Nachricht verwenden wir nur, um dich wegen deines Loses zu erreichen, und löschen sie danach.')
+    };
   }
 
   // Der QR-Code steht auch am offenen Los, nicht nur am gespeicherten Bild: So scannt der Stand immer gleich.
@@ -587,13 +592,9 @@
     return new Promise((fertig) => cv.toBlob(fertig, 'image/png'));
   }
 
-  function speicherKasten(status, datei) {
+  // Liefert den Knopf „Los speichern“ samt Hinweis für den Kasten „Los speichern oder verschicken“.
+  function speicherTeile(status, datei) {
     if (status !== 'getraenk' && status !== 'imTopf' && status !== 'gewonnen' && status !== 'sofort') return null;
-    const kasten = el('div', 'kontakt');
-    kasten.append(
-      el('h2', '', 'Heb dein Los gut auf'),
-      el('p', '', (status === 'getraenk' ? 'Für dein Getränk' : 'Für dein Getränk und für einen Gewinn') + ' brauchst du Losnummer und Prüfcode. Speichere dein Los als Bild am Handy.')
-    );
     const knopf = el('button', 'knopf rot', 'Los speichern');
     knopf.type = 'button';
     const hinweis = el('small', '', apfelGeraet
@@ -632,9 +633,27 @@
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     });
-    const knoepfe = el('div', 'knoepfe');
-    knoepfe.append(knopf);
-    kasten.append(knoepfe, hinweis);
+    return { knopf, hinweis };
+  }
+
+  // Speichern und Verschicken stehen gleich unter dem Ergebnis: Das nutzen die meisten, noch bevor sie etwas lesen.
+  function aktionenKasten(status, datei) {
+    const speichern = speicherTeile(status, datei);
+    const kontakt = kontaktTeile(status, datei);
+    if (!speichern && !kontakt) return null;
+    const kasten = el('div', 'kontakt aktionen');
+    kasten.append(el('h2', '', kontakt ? 'Los speichern oder verschicken' : 'Heb dein Los gut auf'));
+    if (speichern) {
+      if (!kontakt) kasten.append(el('p', '', 'Für dein Getränk brauchst du Losnummer und Prüfcode. Speichere dein Los als Bild am Handy.'));
+      const knoepfe = el('div', 'knoepfe');
+      knoepfe.append(speichern.knopf);
+      kasten.append(knoepfe, speichern.hinweis);
+    }
+    if (kontakt) {
+      const knoepfe = el('div', 'knoepfe');
+      knoepfe.append(...kontakt.knoepfe);
+      kasten.append(el('p', 'trenner', kontakt.text), knoepfe, kontakt.anpassen, kontakt.datenschutz);
+    }
     return kasten;
   }
 
@@ -650,22 +669,32 @@
     $('gross').classList.toggle('sehr-lang', i.gross.length > 45);
     $('klein').textContent = i.klein || '';
     $('klein').hidden = !i.klein;
+    // Reihenfolge unter dem Ergebnis: der wichtigste Satz, dann Speichern und Verschicken, dann der QR-Code zum Vorzeigen.
+    // Der Rest (weitere Hinweise, Preisliste) ist zum Aufklappen – den liest man in Ruhe.
     const details = $('details');
-    details.replaceChildren(...i.text.map((t) => el('p', '', t)));
-    // Der QR-Code zum Vorzeigen steht gleich unter dem Text: Jedes Los gilt für ein Getränk, also braucht ihn jeder am Stand.
-    // Die Preisliste kommt danach – sie liest man in Ruhe.
+    details.replaceChildren(el('p', '', i.text[0]));
+    const aktionen = aktionenKasten(status, datei);
+    if (aktionen) details.append(aktionen);
     const vorzeigen = qrKasten(status);
     if (vorzeigen) details.append(vorzeigen);
-    // Wofür das Geld ist, steht auf jedem Los – nach dem QR-Code, damit der am Stand schnell zur Hand bleibt.
-    if (DATEN.zweck) details.append(el('p', 'zweck', DATEN.zweck));
+    const rest = i.text.slice(1).map((t) => el('p', '', t));
     if (i.liste) {
       const ul = el('ul', 'preise');
       ul.append(...i.liste.punkte.map((punkt) => el('li', '', punkt)));
       const kasten = el('div', 'im-topf');
       kasten.append(el('p', '', i.liste.titel), ul);
       if (i.liste.hinweis) kasten.append(el('small', 'sofort-hinweis', 'Sofortgewinn: ' + i.liste.hinweis));
-      details.append(kasten);
+      rest.push(kasten);
     }
+    if (i.liste || rest.length > 1) {
+      const mehr = el('details', 'mehr');
+      mehr.append(el('summary', '', i.liste ? 'Mehr Infos und alle Preise' : 'Mehr Infos zu deinem Los'), ...rest);
+      details.append(mehr);
+    } else {
+      details.append(...rest);
+    }
+    // Wofür das Geld ist, steht auf jedem Los – ein kurzer Satz, der sichtbar bleibt.
+    if (DATEN.zweck) details.append(el('p', 'zweck', DATEN.zweck));
     // Das Getränk zum Los im Preistopf: Das Feld schließt direkt unten ans Ergebnis an. Sichtbar wird es erst beim Aufdecken.
     $('dazu').dataset.zeigen = i.dazu ? '1' : '';
     if (i.dazu && !$('dazuTasse').firstChild) {
@@ -677,10 +706,6 @@
     if (ohneNetz && status === 'imTopf') {
       details.append(el('p', 'klein-text', 'Gerade keine Verbindung: Ob dein Los schon gezogen wurde, siehst du hier erst wieder mit Internet.'));
     }
-    const speichern = speicherKasten(status, datei);
-    if (speichern) details.append(speichern);
-    const kasten = kontaktKasten(status, datei);
-    if (kasten) details.append(kasten);
     if (i.doppel) {
       // Ein Bild mit beiden Getränken: links das Häferl Glühwein, rechts die Flasche Schnaitl.
       const tasse = el('div', 'halb tasse');
