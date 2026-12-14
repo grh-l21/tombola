@@ -555,6 +555,23 @@ body.los::after {
 .kontakt .feld textarea { display: block; resize: vertical; min-height: 7.2em; }
 .kontakt .feld textarea:focus-visible { outline: 3px solid var(--f-fokus); outline-offset: 3px; }
 @media (max-width: 345px) { .kontakt .namen { grid-template-columns: 1fr; } }
+/* Kasten „Los speichern oder verschicken“: steht gleich unter dem Ergebnis, die Knöpfe sind ohne Scrollen zu sehen. */
+.kontakt.aktionen .knoepfe { flex-wrap: nowrap; }
+.kontakt.aktionen .knoepfe .knopf { flex: 1 1 0; min-width: 0; white-space: nowrap; padding-left: 0.6em; padding-right: 0.6em; }
+.kontakt .knopf.whatsapp { background: var(--f-tanne); border-color: var(--f-tanne); color: #fff; }
+.kontakt.aktionen .trenner { margin-top: 6px; padding-top: 12px; border-top: 1.5px solid var(--f-linie); font-weight: 600; }
+/* Aufklappen: Namen und Nachricht im Kasten, weitere Infos und Preisliste unter dem QR-Code */
+.details summary { display: flex; align-items: center; gap: 0.5em; min-height: 44px; cursor: pointer; font-weight: 700; list-style: none; }
+.details summary::-webkit-details-marker { display: none; }
+.details summary::before { content: "›"; display: inline-block; width: 0.8em; font-size: 1.35em; line-height: 1; transition: transform 0.15s; }
+.details details[open] > summary::before { transform: rotate(90deg); }
+.details summary:focus-visible { outline: 3px solid var(--f-fokus); outline-offset: 3px; border-radius: 6px; }
+.kontakt .anpassen summary { font-size: 0.92em; color: var(--f-matt); }
+.kontakt .anpassen[open] { display: flex; flex-direction: column; gap: 8px; }
+.details .mehr { border: 1.5px solid var(--f-linie); border-radius: 14px; padding: 4px 16px; background: var(--f-papier); }
+.details .mehr > summary { color: var(--f-nacht); }
+.details .mehr[open] { display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; }
+.details .mehr .im-topf { background: #fff; }
 /* QR-Code am offenen Los: Der Stand scannt ihn, bevor er ein Getränk oder einen Preis ausgibt. */
 .kontakt.vorzeigen { align-items: center; text-align: center; gap: 10px; }
 .kontakt.vorzeigen .qr { width: 176px; padding: 8px; border-radius: 12px; }
