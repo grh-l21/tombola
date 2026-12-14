@@ -39,7 +39,9 @@ var SPAETER = [
   ["raeume", "tor", "TEXT"],
   ["raeume", "code_v", "INTEGER NOT NULL DEFAULT 0"],
   ["geraete", "schluessel", "TEXT"],
-  ["geraete", "weg", "INTEGER NOT NULL DEFAULT 0"]
+  ["geraete", "weg", "INTEGER NOT NULL DEFAULT 0"],
+  // 1 = dieses Gerät hat sich mit dem Anlege-Passwort als Admin ausgewiesen (Gerät 1 ist es immer).
+  ["geraete", "admin", "INTEGER NOT NULL DEFAULT 0"]
 ];
 var MAX_LISTEN = 500;
 var MAX_GERAETE = 99;
@@ -164,7 +166,7 @@ __name(lesenJson, "lesenJson");
 async function raumUndGeraet(db, raum, b) {
   const [r, g, sf] = await db.batch([
     db.prepare("SELECT epoche, code_v, ziehung FROM raeume WHERE raum = ?").bind(raum),
-    db.prepare("SELECT nr, kontakt, schluessel, weg FROM geraete WHERE raum = ? AND nr = ?").bind(raum, b.geraet),
+    db.prepare("SELECT nr, kontakt, schluessel, weg, admin FROM geraete WHERE raum = ? AND nr = ?").bind(raum, b.geraet),
     db.prepare("SELECT COUNT(*) AS n FROM sofort WHERE raum = ? AND epoche = (SELECT epoche FROM raeume WHERE raum = ?)").bind(raum, raum)
   ]);
   if (!r.results[0]) throw new Fehler(404, "unbekannt");
@@ -181,6 +183,9 @@ async function raumUndGeraet(db, raum, b) {
     codeV: r.results[0].code_v,
     kontakt: ger.kontakt,
     ohneSchluessel: !ger.schluessel,
+    // Admin ist nur ein Gerät mit eigenem Schlüssel: Gerät 1 oder ein mit dem Anlege-Passwort freigeschaltetes.
+    // Ein Gerät ohne Schlüssel weist sich nur mit dem Team-Code aus, den alle Verkäufer kennen.
+    admin: !!ger.schluessel && (ger.nr === 1 || ger.admin === 1),
     sofortDa: sf.results[0].n >= SOFORT_ANZAHL,
     gezogen: ziehungBegonnen(r.results[0].ziehung)
   };
@@ -312,11 +317,11 @@ async function abgleich(db, b) {
         ).bind(b.geraet, jetzt, raum, stand.epoche, raum, stand.epoche, raum, stand.epoche, raum, stand.epoche, b.geraet, raum, b.geraet, SOFORT_AB));
       }
     }
-    if (ziehung) {
+    if (ziehung && stand.admin) {
       ziehungAn = st.length;
       st.push(db.prepare("UPDATE raeume SET ziehung = ?, ziehung_v = ziehung_v + 1 WHERE raum = ? AND ziehung_v = ?").bind(ziehung.text, raum, ziehung.basis));
     }
-    if (config) st.push(db.prepare("UPDATE raeume SET config = ?, config_v = config_v + 1 WHERE raum = ?").bind(config, raum));
+    if (config && stand.admin) st.push(db.prepare("UPDATE raeume SET config = ?, config_v = config_v + 1 WHERE raum = ?").bind(config, raum));
   }
   if (st.length || jetzt - stand.kontakt > 6e4) {
     st.push(db.prepare("UPDATE geraete SET kontakt = ? WHERE raum = ? AND nr = ?").bind(jetzt, raum, b.geraet));
@@ -356,14 +361,17 @@ async function abgleich(db, b) {
     aus.schluessel = schluessel;
     aus.raum = raum;
   }
-  if (ziehung && (!aktuell || erg[ziehungAn].meta.changes === 0)) aus.ziehungAbgelehnt = true;
+  // Ziehung von einem Gerät, das nicht Admin ist, wird verworfen – die App übernimmt dann die der Liste.
+  // Einstellungen eines solchen Geräts bleiben ebenso liegen; die App holt sich die der Liste zurück.
+  if (ziehung && (!aktuell || ziehungAn < 0 || erg[ziehungAn].meta.changes === 0)) aus.ziehungAbgelehnt = true;
   return aus;
 }
 __name(abgleich, "abgleich");
 async function leeren(db, b) {
   const raum = await raumAus(b);
   if (!ganz(b.geraet) || !ganz(b.epoche)) throw new Fehler(400, "anfrage");
-  await raumUndGeraet(db, raum, b);
+  const stand = await raumUndGeraet(db, raum, b);
+  if (!stand.admin) throw new Fehler(403, "keinAdmin");
   const [neu] = await db.batch([
     db.prepare("UPDATE raeume SET epoche = epoche + 1, geleert = ?, rev = rev + 1, ziehung = NULL, ziehung_v = ziehung_v + 1 WHERE raum = ? AND epoche = ? RETURNING epoche").bind(Date.now(), raum, b.epoche),
     db.prepare("UPDATE geraete SET lose = 0 WHERE raum = ? AND EXISTS (SELECT 1 FROM raeume WHERE raum = ? AND epoche = ?)").bind(raum, raum, b.epoche + 1)
@@ -379,6 +387,8 @@ async function verwalten(db, b, env) {
   const passwort = env && typeof env.ANLEGEN === "string" ? env.ANLEGEN : "";
   if (!passwort) throw new Fehler(403, "keinAdmin");
   if (!await gleich(b.anlegen, passwort)) throw new Fehler(403, "anlegen");
+  // Passwort stimmt: Dieses Gerät darf ab jetzt auch ziehen, Einstellungen ändern und die Liste leeren.
+  if (!stand.ohneSchluessel) await db.prepare("UPDATE geraete SET admin = 1 WHERE raum = ? AND nr = ?").bind(raum, b.geraet).run();
   const geraete = /* @__PURE__ */ __name(async () => (await db.prepare(GERAETE_SQL).bind(raum).all()).results, "geraete");
   if (b.aktion === "pruefen") return { codeV: stand.codeV, geraete: await geraete() };
   if (b.aktion !== "entfernen" && b.aktion !== "code") throw new Fehler(400, "anfrage");
