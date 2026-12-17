@@ -90,8 +90,9 @@
     </div>
 
     <h2>Zuletzt verkauft</h2>
-    <p class="klein-text" id="letzteHinweis" hidden>Ein Los antippen zeigt seinen QR-Code noch einmal – zum Beispiel, wenn der Kunde noch nicht gescannt hat.</p>
+    <p class="klein-text" id="letzteHinweis" hidden>Ein Los antippen zeigt seinen QR-Code noch einmal und lässt es stornieren – zum Beispiel, wenn der Kunde noch nicht gescannt hat.</p>
     <ul class="liste" id="letzte"></ul>
+    <div class="zeile"><button class="knopf" id="letzteMehr" hidden>Ältere Lose anzeigen</button></div>
     <p class="klein-text nur-hier" id="nurHier"></p>
   </section>
 
@@ -109,6 +110,7 @@
       <label class="feld">Prüfcode <input class="kurz" id="pruefCode" autocomplete="off" autocapitalize="characters" maxlength="4" required></label>
       <button class="knopf" type="submit">Prüfen</button>
     </form>
+    <div class="zeile"><button class="knopf leise" id="pruefStorno" hidden>Dieses Los stornieren</button></div>
     <p class="text">Erst prüfen und vermerken, dann hergeben. Ein Getränk gibt es zu jedem Los, auch zum Los im Preistopf – der Gewinn aus der Ziehung wird extra vermerkt. So fällt auf, wenn dasselbe Los ein zweites Mal kommt, auch als weitergeschicktes Bild. Die Anzeige am Kundenhandy allein ist kein Beweis.</p>
   </section>
 

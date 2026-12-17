@@ -374,21 +374,32 @@
   });
 
   $('dFertig').addEventListener('click', () => $('losDialog').close());
+  // Storniert ein einzelnes Los nach Rückfrage – aus dem Verkaufsfenster und unter „Prüfen“, auch Tage nach dem Verkauf.
+  // Liefert true, wenn storniert wurde.
+  async function losStornieren(nr) {
+    const vorher = stand.lose.find((l) => l.nr === nr);
+    const schon = [];
+    if (vorher && vorher.aus) schon.push('das Getränk');
+    if (vorher && vorher.gew) schon.push('der Gewinn');
+    const hinweis = schon.length ? ' Achtung: ' + schon.join(' und ') + (schon.length > 1 ? ' wurden' : ' wurde') + ' dazu schon ausgegeben.' : '';
+    if (!await frage('Los Nr. ' + T.nrText(nr) + ' stornieren? Es zählt dann nicht mehr und nimmt an keiner Ziehung teil.' + hinweis, 'Stornieren')) return false;
+    nachladen();
+    if (PREISE.some((p) => T.gezogene(stand, p.id).includes(nr))) {
+      await frage('Los Nr. ' + T.nrText(nr) + ' wurde schon gezogen und lässt sich nicht mehr stornieren. '
+        + 'Soll der Preis neu vergeben werden, unter „Ziehung“ auf „Neu ziehen“ tippen.', 'OK');
+      return false;
+    }
+    if (!T.stornieren(stand, nr)) return false;
+    if (sync) T.abgleichVormerken(sync, { storno: nr });
+    standUndSyncSpeichern();
+    zeichnen();
+    abgleichen();
+    return true;
+  }
   $('dStorno').addEventListener('click', async () => {
     const los = offenesLos;
     if (!los) return;
-    if (!await frage('Los Nr. ' + T.nrText(los.nr) + ' stornieren? Es zählt dann nicht mehr und nimmt an keiner Ziehung teil.', 'Stornieren')) return;
-    nachladen();
-    if (PREISE.some((p) => T.gezogene(stand, p.id).includes(los.nr))) {
-      await frage('Los Nr. ' + T.nrText(los.nr) + ' wurde schon gezogen und lässt sich nicht mehr stornieren. '
-        + 'Soll der Preis neu vergeben werden, unter „Ziehung“ auf „Neu ziehen“ tippen.', 'OK');
-      return;
-    }
-    if (T.stornieren(stand, los.nr) && sync) T.abgleichVormerken(sync, { storno: los.nr });
-    standUndSyncSpeichern();
-    $('losDialog').close();
-    zeichnen();
-    abgleichen();
+    if (await losStornieren(los.nr)) $('losDialog').close();
   });
   $('losDialog').addEventListener('close', () => { offenesLos = null; zeichnen(); $('verkaufen').focus(); });
 
@@ -593,6 +604,12 @@
     $('mehrere').focus();
   });
 
+  // „Zuletzt verkauft“ zeigt zuerst die letzten 6 Lose. Darunter lassen sich ältere nachladen – zum Öffnen oder Stornieren.
+  const LETZTE_START = 6;
+  const LETZTE_SCHRITT = 30;
+  let letzteZeigt = LETZTE_START;
+  $('letzteMehr').addEventListener('click', () => { letzteZeigt += LETZTE_SCHRITT; zeichnen(); });
+
   function zeichneVerkauf() {
     const st = T.statistik(stand, Date.now());
     $('preisText').textContent = config.preis ? zahl(config.preis) + ' € pro Los' : '';
@@ -607,7 +624,10 @@
       $('zSofortText').textContent = SOFORT_NAME + ' aufgerubbelt (von ' + SOFORT.anzahl + ')';
     }
 
-    const letzte = stand.lose.slice(-6).reverse();
+    const letzte = stand.lose.slice(-letzteZeigt).reverse();
+    const rest = stand.lose.length - letzte.length;
+    $('letzteMehr').hidden = rest <= 0;
+    $('letzteMehr').textContent = 'Ältere Lose anzeigen (noch ' + zahl(Math.max(rest, 0)) + ')';
     const liste = $('letzte');
     $('letzteHinweis').hidden = !letzte.some((los) => !los.storno);
     if (!letzte.length) {
@@ -1033,9 +1053,12 @@
   // und es fällt auf, wenn ein anderes Gerät dafür schon ausgegeben hat.
   let pruefLauf = 0;
   let geprueft = null;   // das Los, für das gerade ein Vermerk angeboten wird: { nr, pruef }
+  let stornierbar = null;   // das geprüfte Los, das sich stornieren lässt: { nr, pruef }
   // Solange die gemeinsame Liste gefragt wird: neutrale Zeile ohne Urteil, die Vermerk-Knöpfe sind weg.
   function zeigePruefLauf(nr) {
     geprueft = null;
+    stornierbar = null;
+    $('pruefStorno').hidden = true;
     $('pruefErgebnis').textContent = 'Los Nr. ' + T.nrText(nr) + ' wird geprüft …';
     $('pruefErgebnis').className = 'ergebnis-zeile';
     $('pruefErgebnis').hidden = false;
@@ -1083,6 +1106,7 @@
     let getraenkOffen = false;
     let gewinnOffen = false;
     geprueft = null;
+    stornierbar = null;
     if (r.status === 'unbekannt') zeilen.push('Diese Losnummer wurde hier nicht verkauft.');
     else if (r.status === 'falscherCode') zeilen.push('Der Prüfcode passt nicht zu dieser Losnummer.');
     else if (r.status === 'storno') zeilen.push('Dieses Los wurde storniert.');
@@ -1114,6 +1138,8 @@
       if (!r.gewinn && r.los.erg === T.TOPF) zeilen.push('Das Los liegt auch im Preistopf. Es wurde nicht gezogen.');
       gut = getraenkOffen || gewinnOffen || !!eben;
       if (getraenkOffen || gewinnOffen) geprueft = { nr: r.los.nr, pruef: r.los.pruef };
+      // Ein gezogenes Los lässt sich nicht stornieren (siehe losStornieren) – dann gibt es den Knopf gar nicht.
+      if (!r.gewinn) stornierbar = { nr: r.los.nr, pruef: r.los.pruef };
     }
     // Ohne Verbindung kennt dieses Gerät nur den Stand vom letzten Abgleich.
     if (ohneListe && r.status === 'unbekannt') {
@@ -1134,6 +1160,7 @@
     feld.className = 'ergebnis-zeile neu ' + (gut ? 'gut' : 'schlecht');
     $('pruefAus').hidden = !getraenkOffen;
     $('pruefGew').hidden = !gewinnOffen;
+    $('pruefStorno').hidden = !stornierbar;
   }
   const vermerken = (was) => {
     if (!geprueft) return;
@@ -1143,9 +1170,17 @@
   };
   $('pruefAus').addEventListener('click', () => vermerken('getraenk'));
   $('pruefGew').addEventListener('click', () => vermerken('gewinn'));
+  // Ein Los lässt sich hier auch lange nach dem Verkauf stornieren – mit Losnummer und Prüfcode ist es sicher das richtige.
+  $('pruefStorno').addEventListener('click', async () => {
+    if (!stornierbar) return;
+    const { nr, pruef } = stornierbar;
+    if (await losStornieren(nr)) zeigePruefung(T.losPruefen(stand, nr, pruef), false);
+  });
   ['pruefNr', 'pruefCode'].forEach((id) => $(id).addEventListener('input', () => {
     pruefLauf++;
     geprueft = null;
+    stornierbar = null;
+    $('pruefStorno').hidden = true;
     $('pruefAus').hidden = true;
     $('pruefGew').hidden = true;
     $('pruefErgebnis').hidden = true;
