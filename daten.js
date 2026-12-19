@@ -33,7 +33,8 @@
       { id: 'pool',     name: 'Poolroboter Cosmy One by BWT',            ziehungen: 1 },
       { id: 'ski',      name: 'Fischer Ski – The Curv GT 76',            ziehungen: 1 },
       { id: 'reifen',   name: '400 € Reifengutschein von RWA',           ziehungen: 1 },
-      { id: 'gastro',   name: 'Gastrogutschein',                         ziehungen: 3 },
+      { id: 'gastro',   name: 'Gastrogutschein',                         ziehungen: 6 },
+      { id: 'kochgeschirr', name: 'Kochgeschirr',                        ziehungen: 1 },
       { id: 'vip',      name: '2 VIP-Karten Heimspiel Blau-Weiß Linz',   ziehungen: 1 },
       { id: 'stella',   name: '2 Karten für Parov Stelar in Linz',       ziehungen: 1 },
       // "bild" zeigt das Los beim Sofortgewinn. Es ist nur ein Beispiel (verschiedene Modelle liegen bereit) – das sagt "bildHinweis".
